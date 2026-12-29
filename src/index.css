@@ -1,4 +1,37 @@
-@tailwind base;
+@import '@astryxdesign/core/reset.css';
+@import '@astryxdesign/core/astryx.css';
+@import '@astryxdesign/theme-neutral/theme.css';
+@import '@astryxdesign/theme-neutral/fonts.css';
+
+/* Layered so Astryx components keep their styles; utilities stay unlayered and still win. */
+@layer tw-preflight {
+  @tailwind base;
+
+  /* Astryx's reset styles bare tags inside <Theme>. Undo that so existing pages keep
+     their look; Astryx components are styled by class in a later layer, so they are unaffected. */
+  h1, h2, h3, h4, h5, h6, p {
+    font-family: inherit;
+    line-height: inherit;
+    color: inherit;
+  }
+  p {
+    font-size: inherit;
+    font-weight: inherit;
+  }
+  small {
+    font-weight: inherit;
+    line-height: inherit;
+    color: inherit;
+  }
+  code, pre {
+    line-height: inherit;
+  }
+}
+
+/* The site is light-only; stop Astryx's reset following the OS dark mode. */
+html {
+  color-scheme: light;
+}
 @tailwind components;
 @tailwind utilities;
 
@@ -27,6 +60,14 @@ body {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+}
+
+/* Keep the site's own base type and colour: Astryx's <Theme> wrapper sets its own. */
+#root > [data-astryx-theme] {
+  font-family: theme('fontFamily.sans');
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--text-main);
 }
 
 .search-input-dark::placeholder {
