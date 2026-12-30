@@ -1,11 +1,100 @@
-import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Check, Eye, PencilLine, Trash2, X } from 'lucide-react';
+import { useMemo } from 'react';
+import { Check, Trash2, X } from 'lucide-react';
+import { Button } from '@astryxdesign/core/Button';
+import { CheckboxInput } from '@astryxdesign/core/CheckboxInput';
+import { EmptyState } from '@astryxdesign/core/EmptyState';
+import { Grid } from '@astryxdesign/core/Grid';
+import { Heading } from '@astryxdesign/core/Heading';
+import { HStack } from '@astryxdesign/core/HStack';
+import { Link } from '@astryxdesign/core/Link';
+import { Text } from '@astryxdesign/core/Text';
+import { VStack } from '@astryxdesign/core/VStack';
+import { formatDate } from '../../lib/formatDate';
+import SermonArtwork from '../public/SermonArtwork';
+import TableSkeleton from './TableSkeleton';
 import TagSelector from './TagSelector';
 
-function formatDate(d) {
-  if (!d) return '—';
-  return new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+function Row({
+  sermon,
+  pillars,
+  pillarIds,
+  isSelected,
+  isSaving,
+  onToggle,
+  onUpdatePillarIds,
+  onReview,
+  onDelete,
+}) {
+  const byline = [sermon.preacher, sermon.church].filter(Boolean).join(', ');
+  return (
+    <VStack as="li" className={`border-t border-line ${isSelected ? 'bg-page-muted' : ''}`}>
+      <Grid className="grid-cols-[1.5rem_minmax(0,1fr)] items-start gap-x-4 gap-y-4 py-5 pr-2 lg:grid-cols-[1.5rem_8rem_minmax(0,1fr)_17rem_auto] lg:gap-x-6">
+        <CheckboxInput
+          label={`Select ${sermon.title}`}
+          isLabelHidden
+          value={isSelected}
+          onChange={onToggle}
+          isDisabled={isSaving}
+          className="mt-1"
+        />
+        <VStack className="hidden lg:flex">
+          <SermonArtwork sermon={sermon} isMounted />
+        </VStack>
+        <VStack gap={1} className="min-w-0">
+          <Heading level={2} className="font-display text-[1.25rem] leading-snug [overflow-wrap:anywhere]">
+            <Link
+              href={`/admin/sermons/${sermon.id}`}
+              type="inherit"
+              color="inherit"
+              className="text-ink underline decoration-line-strong underline-offset-4 hover:text-highlight"
+            >
+              {sermon.title}
+            </Link>
+          </Heading>
+          <Text color="secondary">{byline || 'No preacher or church'}</Text>
+          <Text color="secondary">Imported {formatDate(sermon.created_at)}</Text>
+          {sermon.description?.trim() && (
+            <Text display="block" color="secondary" className="mt-1 line-clamp-2 max-w-[70ch]">
+              {sermon.description.trim()}
+            </Text>
+          )}
+        </VStack>
+        <VStack className="col-start-2 lg:col-start-auto">
+          <TagSelector
+            label={`Themes for ${sermon.title}`}
+            isLabelHidden
+            pillars={pillars}
+            selected={pillarIds}
+            onChange={onUpdatePillarIds}
+            isDisabled={isSaving}
+          />
+        </VStack>
+        <HStack gap={2} className="col-start-2 lg:col-start-auto">
+          <Button
+            label="Approve"
+            icon={<Check size={16} aria-hidden="true" />}
+            isDisabled={isSaving}
+            onClick={() => onReview('approved')}
+          />
+          <Button
+            variant="ghost"
+            label="Reject"
+            icon={<X size={16} aria-hidden="true" />}
+            isDisabled={isSaving}
+            onClick={() => onReview('rejected')}
+          />
+          <Button
+            variant="ghost"
+            isIconOnly
+            label={`Delete ${sermon.title}`}
+            icon={<Trash2 size={16} aria-hidden="true" />}
+            isDisabled={isSaving}
+            onClick={onDelete}
+          />
+        </HStack>
+      </Grid>
+    </VStack>
+  );
 }
 
 export default function ReviewQueueTable({
@@ -23,21 +112,9 @@ export default function ReviewQueueTable({
   onReviewBulk,
   onDeleteBulk,
   onDeleteOne,
-  emptyMessage = 'No sermons pending review.',
+  emptyState,
 }) {
-  const [expandedEditorBySermonId, setExpandedEditorBySermonId] = useState({});
   const selectedSet = useMemo(() => new Set(selectedSermonIds), [selectedSermonIds]);
-  const pillarById = useMemo(
-    () => Object.fromEntries((pillars || []).map((pillar) => [pillar.id, pillar])),
-    [pillars],
-  );
-
-  function toggleEditor(sermonId) {
-    setExpandedEditorBySermonId((prev) => ({
-      ...prev,
-      [sermonId]: !prev[sermonId],
-    }));
-  }
 
   function getRowPillarIds(sermon) {
     const draft = draftPillarIdsBySermonId[sermon.id];
@@ -45,178 +122,58 @@ export default function ReviewQueueTable({
     return sermon.sermon_pillars?.map((sp) => sp.pillar_id).filter(Boolean) ?? [];
   }
 
-  const allSelected = sermons.length > 0 && sermons.every((sermon) => selectedSet.has(sermon.id));
+  if (loading) return <TableSkeleton rows={6} height={112} />;
+  if (!sermons?.length) return <EmptyState headingLevel={2} {...emptyState} />;
 
-  if (loading) {
-    return (
-      <div className="space-y-2">
-        {Array.from({ length: 5 }).map((_, i) => (
-          <div key={i} className="h-12 bg-amber-50 rounded-lg animate-pulse" />
-        ))}
-      </div>
-    );
-  }
-
-  if (!sermons?.length) {
-    return (
-      <div className="text-center py-10 text-muted font-ui">
-        <p className="text-3xl mb-2">✅</p>
-        <p>{emptyMessage}</p>
-      </div>
-    );
-  }
+  const count = selectedSermonIds.length;
+  const selectedOnPage = sermons.filter((sermon) => selectedSet.has(sermon.id)).length;
+  const allSelected = selectedOnPage === sermons.length;
 
   return (
-    <div className="overflow-x-auto">
-      <div className="flex flex-wrap items-center gap-3 mb-4">
-        <label className="inline-flex items-center gap-2 text-xs text-muted font-ui">
-          <input
-            type="checkbox"
-            checked={allSelected}
-            onChange={(e) => onToggleAllSermonSelection(e.target.checked)}
-            className="rounded border-amber-300 text-primary focus:ring-accent"
+    <VStack>
+      <HStack
+        align="center"
+        wrap="wrap"
+        className="sticky top-0 z-20 min-h-14 gap-x-6 gap-y-2 border-t border-ink bg-page py-2"
+      >
+        <CheckboxInput
+          label="Select this page"
+          value={allSelected ? true : selectedOnPage > 0 ? 'indeterminate' : false}
+          onChange={() => onToggleAllSermonSelection(!allSelected)}
+          isDisabled={bulkSaving}
+        />
+        {count > 0 && (
+          <>
+            <Text hasTabularNumbers>{count} selected</Text>
+            <HStack gap={2} wrap="wrap">
+              <Button
+                variant="primary"
+                label="Approve selected"
+                isDisabled={bulkSaving}
+                onClick={() => onReviewBulk('approved')}
+              />
+              <Button label="Reject selected" isDisabled={bulkSaving} onClick={() => onReviewBulk('rejected')} />
+              <Button variant="ghost" label="Delete selected" isDisabled={bulkSaving} onClick={onDeleteBulk} />
+            </HStack>
+          </>
+        )}
+      </HStack>
+      <VStack as="ul" className="m-0 list-none border-b border-line p-0">
+        {sermons.map((sermon) => (
+          <Row
+            key={sermon.id}
+            sermon={sermon}
+            pillars={pillars}
+            pillarIds={getRowPillarIds(sermon)}
+            isSelected={selectedSet.has(sermon.id)}
+            isSaving={bulkSaving || Boolean(savingBySermonId[sermon.id])}
+            onToggle={() => onToggleSermonSelection(sermon.id)}
+            onUpdatePillarIds={(next) => onUpdateDraftPillarIds(sermon.id, next)}
+            onReview={(status) => onReviewOne(sermon.id, status)}
+            onDelete={() => onDeleteOne(sermon.id)}
           />
-          Select all
-        </label>
-        <span className="text-xs text-muted font-ui">
-          {selectedSermonIds.length} selected
-        </span>
-        <button
-          type="button"
-          onClick={() => onReviewBulk('approved')}
-          disabled={!selectedSermonIds.length || bulkSaving}
-          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-primary text-white text-xs font-ui font-medium hover:bg-accent transition-colors disabled:opacity-50"
-        >
-          <Check size={12} />
-          Approve Selected
-        </button>
-        <button
-          type="button"
-          onClick={() => onReviewBulk('rejected')}
-          disabled={!selectedSermonIds.length || bulkSaving}
-          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-red-100 text-red-700 text-xs font-ui font-medium hover:bg-red-200 transition-colors disabled:opacity-50"
-        >
-          <X size={12} />
-          Reject Selected
-        </button>
-        <button
-          type="button"
-          onClick={onDeleteBulk}
-          disabled={!selectedSermonIds.length || bulkSaving}
-          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-red-50 text-red-700 text-xs font-ui font-medium hover:bg-red-100 transition-colors disabled:opacity-50"
-        >
-          <Trash2 size={12} />
-          Delete Selected
-        </button>
-      </div>
-
-      <table className="w-full text-sm font-ui">
-        <thead>
-          <tr className="border-b border-amber-100 text-left">
-            <th className="py-2 pr-3 text-muted font-medium w-8">Sel</th>
-            <th className="py-2 pr-4 text-muted font-medium">Title</th>
-            <th className="py-2 pr-4 text-muted font-medium hidden sm:table-cell">Preacher</th>
-            <th className="py-2 pr-4 text-muted font-medium hidden md:table-cell">Imported</th>
-            <th className="py-2 pr-4 text-muted font-medium">Theme / Pillar Tags</th>
-            <th className="py-2 text-muted font-medium">Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {sermons.map((sermon) => {
-            const rowPillarIds = getRowPillarIds(sermon);
-            const rowPillars = rowPillarIds.map((id) => pillarById[id]).filter(Boolean);
-            const isSelected = selectedSet.has(sermon.id);
-            const isSaving = bulkSaving || Boolean(savingBySermonId[sermon.id]);
-
-            return (
-              <tr key={sermon.id} className="border-b border-amber-50 hover:bg-amber-50/50 transition-colors">
-                <td className="py-3 pr-3 align-top">
-                  <input
-                    type="checkbox"
-                    checked={isSelected}
-                    onChange={() => onToggleSermonSelection(sermon.id)}
-                    disabled={isSaving}
-                    className="rounded border-amber-300 text-primary focus:ring-accent mt-1"
-                  />
-                </td>
-                <td className="py-3 pr-4">
-                  <span className="font-medium text-text-main line-clamp-1">{sermon.title}</span>
-                </td>
-                <td className="py-3 pr-4 hidden sm:table-cell text-muted">{sermon.preacher || '—'}</td>
-                <td className="py-3 pr-4 hidden md:table-cell text-muted">{formatDate(sermon.created_at)}</td>
-                <td className="py-3 pr-4">
-                  <div className="flex flex-wrap gap-1">
-                    {rowPillars.length ? rowPillars.map((p) => (
-                      <span
-                        key={p.id}
-                        className="text-xs px-2 py-0.5 rounded-full text-white"
-                        style={{ backgroundColor: p.color }}
-                      >
-                        {p.name}
-                      </span>
-                    )) : <span className="text-muted text-xs">None</span>}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => toggleEditor(sermon.id)}
-                    className="inline-flex items-center gap-1 text-xs text-accent hover:text-primary font-medium mt-2"
-                  >
-                    <PencilLine size={12} />
-                    {expandedEditorBySermonId[sermon.id] ? 'Hide tag editor' : 'Edit tags'}
-                  </button>
-                  {expandedEditorBySermonId[sermon.id] && (
-                    <div className="mt-2">
-                      <TagSelector
-                        pillars={pillars}
-                        selected={rowPillarIds}
-                        onChange={(next) => onUpdateDraftPillarIds(sermon.id, next)}
-                      />
-                    </div>
-                  )}
-                </td>
-                <td className="py-3">
-                  <div className="flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      onClick={() => onReviewOne(sermon.id, 'approved')}
-                      disabled={isSaving}
-                      className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-primary text-white text-xs font-ui font-medium hover:bg-accent transition-colors disabled:opacity-50"
-                    >
-                      <Check size={12} />
-                      Approve
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onReviewOne(sermon.id, 'rejected')}
-                      disabled={isSaving}
-                      className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-red-100 text-red-700 text-xs font-ui font-medium hover:bg-red-200 transition-colors disabled:opacity-50"
-                    >
-                      <X size={12} />
-                      Reject
-                    </button>
-                    <Link
-                      to={`/admin/sermons/${sermon.id}`}
-                      className="inline-flex items-center gap-1 text-xs text-accent hover:text-primary font-medium transition-colors"
-                    >
-                      <Eye size={12} />
-                      Full Review
-                    </Link>
-                    <button
-                      type="button"
-                      onClick={() => onDeleteOne(sermon.id)}
-                      disabled={isSaving}
-                      className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-red-50 text-red-700 text-xs font-ui font-medium hover:bg-red-100 transition-colors disabled:opacity-50"
-                    >
-                      <Trash2 size={12} />
-                      Delete
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
+        ))}
+      </VStack>
+    </VStack>
   );
 }

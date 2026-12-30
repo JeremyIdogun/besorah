@@ -1,8 +1,18 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Button } from '@astryxdesign/core/Button';
+import { HStack } from '@astryxdesign/core/HStack';
+import { TextInput } from '@astryxdesign/core/TextInput';
 
-export default function SearchBar({ initialValue = '', onSearch, placeholder = 'Search by title, preacher or church…', variant = 'light' }) {
+/** Colours come from the surrounding theme region, so it needs no light or dark variant. */
+export default function SearchBar({ initialValue = '', onSearch, placeholder = 'Title, preacher or church', className = '' }) {
   const [value, setValue] = useState(initialValue);
+  // Follow the URL when the query changes from outside, e.g. Back or "Clear search".
+  const [lastInitial, setLastInitial] = useState(initialValue);
+  if (initialValue !== lastInitial) {
+    setLastInitial(initialValue);
+    setValue(initialValue);
+  }
   const navigate = useNavigate();
 
   function handleSubmit(e) {
@@ -15,41 +25,20 @@ export default function SearchBar({ initialValue = '', onSearch, placeholder = '
     }
   }
 
-  const isDark = variant === 'dark';
-
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="flex items-center w-full max-w-[520px] mx-auto"
-      style={{
-        background: isDark ? 'rgba(255,255,255,0.07)' : '#FBF4E8',
-        border: isDark ? '1px solid rgba(212,160,23,0.30)' : '1px solid rgba(180,130,70,0.14)',
-        borderRadius: 100,
-        padding: '10px 10px 10px 24px',
-      }}
-    >
-      <input
-        type="text"
+    <HStack as="form" role="search" gap={2} onSubmit={handleSubmit} className={`w-full max-w-[35rem] font-text ${className}`}>
+      <TextInput
+        type="search"
+        htmlName="q"
+        label="Search sermons"
+        isLabelHidden
+        size="lg"
+        width="100%"
         value={value}
-        onChange={(e) => setValue(e.target.value)}
+        onChange={setValue}
         placeholder={placeholder}
-        className={`flex-1 bg-transparent border-none outline-none text-[15px] font-ui ${isDark ? 'search-input-dark' : 'search-input-light'}`}
-        style={{ color: isDark ? '#C8B090' : '#1A0E06' }}
       />
-      <button
-        type="submit"
-        className="font-ui font-semibold text-sm whitespace-nowrap transition-colors duration-150"
-        style={{
-          background: '#D4A017',
-          color: '#1A0E06',
-          borderRadius: 100,
-          padding: '11px 28px',
-        }}
-        onMouseEnter={(e) => e.currentTarget.style.background = '#C4920E'}
-        onMouseLeave={(e) => e.currentTarget.style.background = '#D4A017'}
-      >
-        Search
-      </button>
-    </form>
+      <Button type="submit" variant="primary" size="lg" label="Search" className="shrink-0" />
+    </HStack>
   );
 }

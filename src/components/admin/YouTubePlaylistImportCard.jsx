@@ -1,16 +1,21 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Loader, PlayCircle, RefreshCw, Trash2 } from 'lucide-react';
+import { Button } from '@astryxdesign/core/Button';
+import { HStack } from '@astryxdesign/core/HStack';
+import { pixel, proportional, Table } from '@astryxdesign/core/Table';
+import { Text } from '@astryxdesign/core/Text';
+import { TextInput } from '@astryxdesign/core/TextInput';
+import { VStack } from '@astryxdesign/core/VStack';
 import {
   deleteYouTubePlaylist,
   getYouTubePlaylists,
   importYouTubePlaylist,
   syncYouTubePlaylist,
 } from '../../lib/queries';
-
-function formatDate(d) {
-  if (!d) return 'Never';
-  return new Date(d).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
-}
+import { useConfirm } from '../../hooks/useConfirm';
+import { formatDateTime } from '../../lib/formatDate';
+import AdminNotice from './AdminNotice';
+import AdminSection from './AdminSection';
+import TableSkeleton from './TableSkeleton';
 
 export default function YouTubePlaylistImportCard({ onImported }) {
   const [input, setInput] = useState('');
@@ -21,6 +26,7 @@ export default function YouTubePlaylistImportCard({ onImported }) {
   const [deletingId, setDeletingId] = useState(null);
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(null);
+  const [confirm, confirmDialog] = useConfirm();
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -81,7 +87,12 @@ export default function YouTubePlaylistImportCard({ onImported }) {
   }
 
   async function handleDelete(playlist) {
-    if (!window.confirm(`Remove "${playlist.title}"? This won't delete imported sermons.`)) return;
+    const confirmed = await confirm({
+      title: 'Remove this playlist?',
+      description: `“${playlist.title}” will stop syncing. Sermons already imported from it stay.`,
+      actionLabel: 'Remove',
+    });
+    if (!confirmed) return;
     setDeletingId(playlist.id);
     setError(null);
     setSuccess(null);
@@ -95,90 +106,80 @@ export default function YouTubePlaylistImportCard({ onImported }) {
     }
   }
 
-  return (
-    <div className="bg-card-bg rounded-2xl p-6 shadow-soft border border-amber-50 mb-8">
-      <h2 className="text-base font-bold text-text-main font-ui mb-2">YouTube Playlists (Unlisted)</h2>
-      <p className="text-sm text-muted font-ui mb-4">
-        Paste an unlisted YouTube playlist URL or ID to ingest sermons.
-      </p>
-
-      <form onSubmit={handleImport} className="space-y-3 mb-5">
-        <label className="block text-sm font-ui font-medium text-text-main">
-          Playlist URL or ID
-        </label>
-        <div className="flex gap-2">
-          <input
-            type="text"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            placeholder="https://www.youtube.com/playlist?list=..."
-            className="flex-1 px-4 py-2 rounded-lg border border-amber-200 text-sm font-ui focus:outline-none focus:ring-2 focus:ring-accent"
-            disabled={submitting}
+  const columns = [
+    {
+      key: 'title',
+      header: 'Playlist',
+      width: proportional(1, { minWidth: 220 }),
+      renderCell: (playlist) => (
+        <VStack>
+          <Text weight="semibold">{playlist.title}</Text>
+          <Text color="secondary">{playlist.channel_title || 'Unknown channel'}</Text>
+        </VStack>
+      ),
+    },
+    {
+      key: 'last_synced_at',
+      header: 'Last synced',
+      width: pixel(190),
+      renderCell: (playlist) => formatDateTime(playlist.last_synced_at, 'Never'),
+    },
+    {
+      key: 'actions',
+      header: 'Actions',
+      width: pixel(200),
+      align: 'end',
+      renderCell: (playlist) => (
+        <HStack justify="end" gap={1}>
+          <Button
+            label="Sync"
+            aria-label={`Sync ${playlist.title}`}
+            isLoading={syncingPlaylistId === playlist.youtube_playlist_id}
+            onClick={() => handleSync(playlist.youtube_playlist_id)}
           />
-          <button
-            type="submit"
-            disabled={!input.trim() || submitting}
-            className="flex items-center gap-2 px-4 py-2 bg-primary text-white text-sm font-ui font-medium rounded-lg hover:bg-accent transition-colors disabled:opacity-50"
-          >
-            {submitting ? <Loader size={14} className="animate-spin" /> : <PlayCircle size={14} />}
-            Import Playlist
-          </button>
-        </div>
-      </form>
+          <Button
+            variant="ghost"
+            label="Remove"
+            aria-label={`Remove ${playlist.title}`}
+            isLoading={deletingId === playlist.id}
+            onClick={() => handleDelete(playlist)}
+          />
+        </HStack>
+      ),
+    },
+  ];
 
-      {error && <p className="text-sm text-red-600 font-ui mb-3">{error}</p>}
-      {success && <p className="text-sm text-green-700 font-ui mb-3">{success}</p>}
-
-      <h3 className="text-sm font-medium text-text-main font-ui mb-2">Tracked YouTube Playlists</h3>
-
+  return (
+    <AdminSection
+      title="YouTube playlists"
+      description="Import from a playlist, including unlisted ones."
+    >
+      <HStack as="form" align="end" gap={2} onSubmit={handleImport}>
+        <TextInput
+          label="Playlist link or ID"
+          width="100%"
+          value={input}
+          onChange={setInput}
+          placeholder="https://www.youtube.com/playlist?list=…"
+          isDisabled={submitting}
+        />
+        <Button
+          type="submit"
+          label="Import playlist"
+          isDisabled={!input.trim()}
+          isLoading={submitting}
+          className="shrink-0"
+        />
+      </HStack>
+      <AdminNotice error={error} notice={success} />
       {loading ? (
-        <div className="space-y-2">
-          {Array.from({ length: 2 }).map((_, i) => (
-            <div key={i} className="h-14 bg-amber-50 rounded-lg animate-pulse" />
-          ))}
-        </div>
+        <TableSkeleton rows={2} height={60} />
       ) : playlists.length === 0 ? (
-        <p className="text-sm text-muted font-ui">No YouTube playlists added yet.</p>
+        <Text color="secondary">No playlists yet.</Text>
       ) : (
-        <div className="space-y-2">
-          {playlists.map((playlist) => (
-            <div
-              key={playlist.id}
-              className="flex items-start justify-between gap-3 border border-amber-100 rounded-xl p-3"
-            >
-              <div className="min-w-0">
-                <p className="font-medium text-sm text-text-main font-ui truncate">{playlist.title}</p>
-                <p className="text-xs text-muted font-ui">{playlist.channel_title || 'Unknown channel'}</p>
-                <p className="text-xs text-muted font-ui mt-1">
-                  Last synced: {formatDate(playlist.last_synced_at)}
-                </p>
-              </div>
-              <div className="flex items-center gap-2 flex-shrink-0">
-                <button
-                  onClick={() => handleSync(playlist.youtube_playlist_id)}
-                  disabled={syncingPlaylistId === playlist.youtube_playlist_id}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-accent text-white text-xs font-ui font-medium hover:bg-primary transition-colors disabled:opacity-50"
-                >
-                  {syncingPlaylistId === playlist.youtube_playlist_id ? (
-                    <Loader size={12} className="animate-spin" />
-                  ) : (
-                    <RefreshCw size={12} />
-                  )}
-                  Sync
-                </button>
-                <button
-                  onClick={() => handleDelete(playlist)}
-                  disabled={deletingId === playlist.id}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-red-200 text-xs font-ui text-red-600 hover:bg-red-50 transition-colors disabled:opacity-50"
-                >
-                  <Trash2 size={12} />
-                  {deletingId === playlist.id ? 'Removing…' : 'Remove'}
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
+        <Table data={playlists} columns={columns} idKey="id" />
       )}
-    </div>
+      {confirmDialog}
+    </AdminSection>
   );
 }

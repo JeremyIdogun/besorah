@@ -1,147 +1,70 @@
 import { useEffect, useState } from 'react';
-import { usePostHog } from '@posthog/react';
-import { Link } from 'react-router-dom';
-import { getSpotifyShows, getIngestionRuns, getPendingReviewSermons } from '../../lib/queries';
+import { Button } from '@astryxdesign/core/Button';
+import { Grid } from '@astryxdesign/core/Grid';
+import { Heading } from '@astryxdesign/core/Heading';
+import { Skeleton } from '@astryxdesign/core/Skeleton';
+import { Text } from '@astryxdesign/core/Text';
+import { VStack } from '@astryxdesign/core/VStack';
+import { getAdminStats, getIngestionRuns, getSpotifyShows } from '../../lib/queries';
+import AdminHeader from '../../components/admin/AdminHeader';
+import AdminNotice from '../../components/admin/AdminNotice';
 import AdminStatsPanel from '../../components/admin/AdminStatsPanel';
 import IngestionRunList from '../../components/admin/IngestionRunList';
-import { Check, ListChecks, Newspaper, PlusCircle, Radio } from 'lucide-react';
 
 export default function Dashboard() {
-  const posthog = usePostHog();
-  const [shows, setShows] = useState([]);
+  const [stats, setStats] = useState(null);
   const [runs, setRuns] = useState([]);
-  const [pendingCount, setPendingCount] = useState(0);
+  const [shows, setShows] = useState([]);
+  const [error, setError] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    Promise.all([
-      getSpotifyShows(),
-      getIngestionRuns(5),
-      getPendingReviewSermons(),
-    ])
-      .then(([s, r, p]) => {
-        setShows(s);
-        setRuns(r);
-        setPendingCount(p.length);
-      })
-      .catch(console.error)
-      .finally(() => setLoading(false));
+    let cancelled = false;
+    Promise.allSettled([getAdminStats(), getIngestionRuns(5), getSpotifyShows()]).then(([statsResult, runsResult, showsResult]) => {
+      if (cancelled) return;
+      if (statsResult.status === 'fulfilled') setStats(statsResult.value);
+      if (runsResult.status === 'fulfilled') setRuns(runsResult.value);
+      // Only used to name the runs, which fall back to the show's ID.
+      if (showsResult.status === 'fulfilled') setShows(showsResult.value);
+      setError(statsResult.reason?.message || runsResult.reason?.message || null);
+      setLoading(false);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  async function handleLogout() {
-    await fetch('/api/admin/logout', {
-      method: 'POST',
-      credentials: 'include',
-    });
-    posthog.reset();
-    window.location.href = '/admin/login';
-  }
+  const pending = stats?.unreviewed ?? 0;
 
   return (
-    <div className="min-h-screen bg-background">
-      <div className="max-w-5xl mx-auto px-4 py-10">
-        <div className="flex items-center justify-between mb-8">
-          <div>
-            <h1
-              className="text-3xl font-bold"
-              style={{ color: '#8B4513', fontFamily: 'Georgia, serif' }}
-            >
-              Admin Dashboard
-            </h1>
-            <p className="text-sm text-muted font-ui mt-1">Manage your sermon catalogue</p>
-          </div>
-          <Link
-            to="/"
-            className="text-sm text-accent hover:text-primary font-ui transition-colors"
-          >
-            ← Public site
-          </Link>
-        </div>
-        <div className="flex justify-end mb-6">
-          <button
-            onClick={handleLogout}
-            className="text-xs font-ui text-muted hover:text-primary transition-colors"
-          >
-            Sign out
-          </button>
-        </div>
+    <>
+      <AdminHeader title="Overview" />
+      <AdminNotice error={error} />
 
-        {/* Stats */}
-        <section className="mb-10">
-          <AdminStatsPanel />
-        </section>
+      {loading ? (
+        <Skeleton height={150} radius={1} />
+      ) : stats && (
+        <Grid className="items-end gap-8 lg:grid-cols-2 lg:gap-16">
+          <VStack align="start" className="gap-4 bg-page-muted p-6 lg:p-8">
+            <Text className="font-display text-entry text-ink">
+              {pending === 0
+                ? 'Nothing is waiting for review.'
+                : `${pending} ${pending === 1 ? 'sermon is' : 'sermons are'} waiting for review.`}
+            </Text>
+            {pending > 0 ? (
+              <Button variant="primary" label="Open review queue" href="/admin/review" />
+            ) : (
+              <Button label="Import more sermons" href="/admin/shows" />
+            )}
+          </VStack>
+          <AdminStatsPanel stats={stats} />
+        </Grid>
+      )}
 
-        {/* Quick links */}
-        <section className="mb-10">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <Link
-              to="/admin/shows"
-              className="flex items-center gap-3 p-5 bg-card-bg rounded-xl shadow-soft border border-amber-50 hover:shadow-card transition-all hover:-translate-y-0.5"
-            >
-              <Radio size={20} className="text-accent" />
-              <div>
-                <p className="font-medium text-text-main font-ui">Manage Shows</p>
-                <p className="text-xs text-muted">{shows.length} tracked</p>
-              </div>
-            </Link>
-
-            <Link
-              to="/admin/review"
-              className="flex items-center gap-3 p-5 bg-card-bg rounded-xl shadow-soft border border-amber-50 hover:shadow-card transition-all hover:-translate-y-0.5"
-            >
-              <ListChecks size={20} className="text-accent" />
-              <div>
-                <p className="font-medium text-text-main font-ui">Review Queue</p>
-                <p className="text-xs text-muted">{pendingCount} pending</p>
-              </div>
-            </Link>
-
-            <Link
-              to="/admin/approved"
-              className="flex items-center gap-3 p-5 bg-card-bg rounded-xl shadow-soft border border-amber-50 hover:shadow-card transition-all hover:-translate-y-0.5"
-            >
-              <Check size={20} className="text-accent" />
-              <div>
-                <p className="font-medium text-text-main font-ui">Approved Sermons</p>
-                <p className="text-xs text-muted">Edit tags & metadata</p>
-              </div>
-            </Link>
-
-            <Link
-              to="/admin/themes"
-              className="flex items-center gap-3 p-5 bg-card-bg rounded-xl shadow-soft border border-amber-50 hover:shadow-card transition-all hover:-translate-y-0.5"
-            >
-              <PlusCircle size={20} className="text-accent" />
-              <div>
-                <p className="font-medium text-text-main font-ui">Manage Themes</p>
-                <p className="text-xs text-muted">Create new theme</p>
-              </div>
-            </Link>
-
-            <Link
-              to="/admin/blog"
-              className="flex items-center gap-3 p-5 bg-card-bg rounded-xl shadow-soft border border-amber-50 hover:shadow-card transition-all hover:-translate-y-0.5"
-            >
-              <Newspaper size={20} className="text-accent" />
-              <div>
-                <p className="font-medium text-text-main font-ui">Blog</p>
-                <p className="text-xs text-muted">Articles & clips</p>
-              </div>
-            </Link>
-          </div>
-        </section>
-
-        {/* Recent runs */}
-        <section>
-          <h2
-            className="text-lg font-bold mb-4"
-            style={{ color: '#8B4513', fontFamily: 'Georgia, serif' }}
-          >
-            Recent Ingestion Runs
-          </h2>
-          <IngestionRunList runs={runs} loading={loading} />
-        </section>
-      </div>
-    </div>
+      <VStack as="section" className="gap-4">
+        <Heading level={2} className="font-display text-title">Recent imports</Heading>
+        <IngestionRunList runs={runs} shows={shows} loading={loading} />
+      </VStack>
+    </>
   );
 }

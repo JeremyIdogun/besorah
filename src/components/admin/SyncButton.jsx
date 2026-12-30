@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { RefreshCw, Loader } from 'lucide-react';
+import { Button } from '@astryxdesign/core/Button';
+import { Text } from '@astryxdesign/core/Text';
+import { VStack } from '@astryxdesign/core/VStack';
 
 export default function SyncButton({ showId, label = 'Sync', onSynced }) {
   const [loading, setLoading] = useState(false);
@@ -22,7 +24,7 @@ export default function SyncButton({ showId, label = 'Sync', onSynced }) {
       } catch {
         data = null;
       }
-      if (!res.ok) throw new Error(data.error || 'Sync failed');
+      if (!res.ok) throw new Error(data?.error || 'Sync failed');
       setResult(
         `Synced: ${data.newEpisodes} new, ${data.skippedExistingEpisodes ?? 0} skipped existing, ${data.failedEpisodes ?? 0} failed.`,
       );
@@ -35,17 +37,10 @@ export default function SyncButton({ showId, label = 'Sync', onSynced }) {
   }
 
   return (
-    <div className="inline-flex flex-col gap-1">
-      <button
-        onClick={handleSync}
-        disabled={loading}
-        className="flex items-center gap-2 px-3 py-1.5 bg-accent text-white text-xs font-ui font-medium rounded-lg hover:bg-primary transition-colors disabled:opacity-50"
-      >
-        {loading ? <Loader size={12} className="animate-spin" /> : <RefreshCw size={12} />}
-        {label}
-      </button>
-      {result && <span className="text-xs text-green-700 font-ui">{result}</span>}
-      {error && <span className="text-xs text-red-600 font-ui">{error}</span>}
-    </div>
+    <VStack gap={1} align="end">
+      <Button label={label} isLoading={loading} onClick={handleSync} />
+      {result && <Text color="secondary" justify="end">{result}</Text>}
+      {error && <Text justify="end" className="text-[color:var(--color-text-error)]">{error}</Text>}
+    </VStack>
   );
 }
