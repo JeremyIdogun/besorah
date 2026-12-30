@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
+import { Text } from '@astryxdesign/core/Text';
+import { VStack } from '@astryxdesign/core/VStack';
 
 export default function AdminGate({ children }) {
   const location = useLocation();
@@ -33,9 +35,9 @@ export default function AdminGate({ children }) {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="text-sm text-muted font-ui">Checking admin session...</div>
-      </div>
+      <VStack align="center" justify="center" className="min-h-screen bg-page font-text">
+        <Text color="secondary">Checking your session…</Text>
+      </VStack>
     );
   }
 

@@ -255,7 +255,7 @@
     --color-background-surface: light-dark(#FBF4E8, #2A1004);
     --color-background-body: light-dark(#FBF4E8, #2A1004);
     --color-background-card: light-dark(#FBF4E8, #3A1806);
-    --color-background-popover: light-dark(#ffffff, #1b1b1b);
+    --color-background-popover: light-dark(#FBF4E8, #3A1806);
     --color-background-muted: light-dark(#F0E5D2, #3A1806);
     --color-background-inverted: light-dark(#1b1b1b, #ffffff);
     --color-background-error-inverted: light-dark(#af1320, #be4e49);
@@ -909,7 +909,7 @@
     --color-background-surface: light-dark(#FBF4E8, #2A1004);
     --color-background-body: light-dark(#FBF4E8, #2A1004);
     --color-background-card: light-dark(#FBF4E8, #3A1806);
-    --color-background-popover: light-dark(#ffffff, #1b1b1b);
+    --color-background-popover: light-dark(#FBF4E8, #3A1806);
     --color-background-muted: light-dark(#F0E5D2, #3A1806);
     --color-background-inverted: light-dark(#1b1b1b, #ffffff);
     --color-background-error-inverted: light-dark(#af1320, #be4e49);

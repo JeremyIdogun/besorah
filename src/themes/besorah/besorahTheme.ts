@@ -18,6 +18,7 @@ export const besorahTheme = defineTheme({
     '--color-background-body': ['#FBF4E8', '#2A1004'],
     '--color-background-surface': ['#FBF4E8', '#2A1004'],
     '--color-background-card': ['#FBF4E8', '#3A1806'],
+    '--color-background-popover': ['#FBF4E8', '#3A1806'],
     '--color-background-muted': ['#F0E5D2', '#3A1806'],
     '--color-text-primary': ['#1A0E06', '#FBF0E0'],
     '--color-text-secondary': ['#5E4630', '#D6C0A2'],

@@ -6,3 +6,8 @@ export function formatDate(dateStr) {
     year: 'numeric',
   });
 }
+
+export function formatDateTime(dateStr, fallback = null) {
+  if (!dateStr) return fallback;
+  return new Date(dateStr).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
+}

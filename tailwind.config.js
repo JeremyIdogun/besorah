@@ -4,16 +4,9 @@ export default {
   theme: {
     extend: {
       colors: {
-        background: '#EAE0D0',
-        surface: '#FBF4E8',
-        'nav-bg': '#3A1806',
+        // Brand colours that stay the same in every region.
         'hero-bg': '#2A1004',
-        primary: '#2A1004',
-        accent: '#C17B3F',
         gold: '#D4A017',
-        'text-main': '#1A0E06',
-        'muted-dark': '#9A7A5A',
-        'muted-light': '#8A6A4A',
         // Besorah theme tokens: these follow the region's light or dark mode.
         page: 'var(--color-background-body)',
         'page-muted': 'var(--color-background-muted)',
@@ -40,14 +33,9 @@ export default {
         hebrew: ['clamp(4.5rem, 10vw, 9rem)', { lineHeight: '1.15' }],
       },
       fontFamily: {
-        sans: ['Georgia', 'Cambria', 'Times New Roman', 'serif'],
-        ui: ['DM Sans', 'system-ui', 'sans-serif'],
+        sans: ['Assistant', 'system-ui', 'sans-serif'],
         display: ['var(--font-family-heading)'],
         text: ['var(--font-family-body)'],
-      },
-      boxShadow: {
-        soft: '0 1px 8px rgba(58, 24, 6, 0.04)',
-        card: '0 2px 12px rgba(58, 24, 6, 0.06)',
       },
     },
   },

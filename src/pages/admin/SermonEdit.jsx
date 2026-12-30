@@ -1,8 +1,19 @@
 import { useEffect, useState } from 'react';
-import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
+import { Button } from '@astryxdesign/core/Button';
+import { Grid } from '@astryxdesign/core/Grid';
+import { HStack } from '@astryxdesign/core/HStack';
+import { Link } from '@astryxdesign/core/Link';
+import { TextArea } from '@astryxdesign/core/TextArea';
+import { TextInput } from '@astryxdesign/core/TextInput';
+import { VStack } from '@astryxdesign/core/VStack';
 import { deleteAdminSermon, getAdminSermonById, saveAdminSermonReview } from '../../lib/queries';
 import TagSelector from '../../components/admin/TagSelector';
-import { ArrowLeft, Save, Check, Trash2 } from 'lucide-react';
+import AdminHeader from '../../components/admin/AdminHeader';
+import AdminNotice from '../../components/admin/AdminNotice';
+import TableSkeleton from '../../components/admin/TableSkeleton';
+import SermonPlayer from '../../components/public/SermonPlayer';
+import { useConfirm } from '../../hooks/useConfirm';
 
 export default function SermonEdit() {
   const { id } = useParams();
@@ -15,13 +26,14 @@ export default function SermonEdit() {
   const [deleting, setDeleting] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState(null);
+  const [confirm, confirmDialog] = useConfirm();
 
   const [form, setForm] = useState({ customTitle: '', preacher: '', church: '', description: '' });
   const [selectedPillarIds, setSelectedPillarIds] = useState([]);
   const prefersApprovedReturn = searchParams.get('returnTo') === 'approved';
   const isApprovedSermon = sermon?.review_status === 'approved';
   const backPath = (prefersApprovedReturn || isApprovedSermon) ? '/admin/approved' : '/admin/review';
-  const backLabel = backPath === '/admin/approved' ? 'Approved Sermons' : 'Review Queue';
+  const backLabel = backPath === '/admin/approved' ? 'approved sermons' : 'review queue';
 
   useEffect(() => {
     getAdminSermonById(id)
@@ -61,7 +73,11 @@ export default function SermonEdit() {
 
   async function handleDelete() {
     const title = sermon?.title || 'this sermon';
-    const confirmed = window.confirm(`Delete "${title}" permanently from the app? This cannot be undone.`);
+    const confirmed = await confirm({
+      title: 'Delete this sermon?',
+      description: `“${title}” will be removed from the app permanently. This cannot be undone.`,
+      actionLabel: 'Delete',
+    });
     if (!confirmed) return;
 
     setDeleting(true);
@@ -76,160 +92,76 @@ export default function SermonEdit() {
     }
   }
 
-  if (loading) {
-    return (
-      <div className="max-w-3xl mx-auto px-4 py-12 space-y-4">
-        <div className="h-8 w-64 bg-amber-100 rounded-lg animate-pulse" />
-        <div className="h-64 bg-amber-50 rounded-2xl animate-pulse" />
-      </div>
-    );
-  }
+  if (loading) return <TableSkeleton rows={5} height={72} />;
 
   if (error && !sermon) {
     return (
-      <div className="max-w-3xl mx-auto px-4 py-16 text-center">
-        <p className="text-muted font-ui">{error}</p>
-        <Link to={backPath} className="text-accent text-sm font-ui hover:text-primary">← Back</Link>
-      </div>
+      <>
+        <AdminHeader title="Sermon unavailable" />
+        <AdminNotice error={error} />
+        <HStack><Button label={`Back to ${backLabel}`} href={backPath} /></HStack>
+      </>
     );
   }
 
+  const isBusy = saving || deleting || saved;
+  const embedUrl = sermon.embed_url || (sermon.spotify_episode_id
+    ? `https://open.spotify.com/embed/episode/${sermon.spotify_episode_id}`
+    : null);
+  const setField = (field) => (value) => setForm((f) => ({ ...f, [field]: value }));
+
   return (
-    <div className="min-h-screen bg-background">
-      <div className="max-w-3xl mx-auto px-4 py-10">
-        <Link
-          to={backPath}
-          className="inline-flex items-center gap-1 text-sm text-muted hover:text-primary font-ui mb-6 transition-colors"
-        >
-          <ArrowLeft size={14} />
-          {backLabel}
-        </Link>
+    <>
+      <VStack gap={3}>
+        <Link href={backPath}>Back to {backLabel}</Link>
+        <AdminHeader title={sermon.title} />
+      </VStack>
 
-        <h1
-          className="text-2xl font-bold mb-6 leading-snug"
-          style={{ color: '#8B4513', fontFamily: 'Georgia, serif' }}
-        >
-          {sermon?.title}
-        </h1>
+      <Grid className="items-start gap-10 lg:grid-cols-[minmax(0,40rem)_minmax(0,1fr)] lg:gap-16">
+        <VStack className="gap-6">
+          <TextInput
+            label="Display title"
+            description={`Visitors see this title. Leave it blank to use the original: ${sermon.source_title || sermon.title}`}
+            width="100%"
+            value={form.customTitle}
+            onChange={setField('customTitle')}
+            placeholder={sermon.source_title || ''}
+          />
+          <Grid className="gap-6 sm:grid-cols-2">
+            <TextInput label="Preacher" width="100%" value={form.preacher} onChange={setField('preacher')} />
+            <TextInput label="Church" width="100%" value={form.church} onChange={setField('church')} />
+          </Grid>
+          <TagSelector selected={selectedPillarIds} onChange={setSelectedPillarIds} source="admin" />
+          <TextArea label="Description" rows={10} width="100%" value={form.description} onChange={setField('description')} />
 
-        <div className="bg-card-bg rounded-2xl p-6 shadow-soft border border-amber-50 space-y-6">
-          <div>
-            <label className="block text-sm font-medium text-text-main font-ui mb-1">Display Title</label>
-            <input
-              type="text"
-              value={form.customTitle}
-              onChange={(e) => setForm((f) => ({ ...f, customTitle: e.target.value }))}
-              placeholder={sermon?.source_title || 'Use Spotify title'}
-              className="w-full px-4 py-2 rounded-lg border border-amber-200 text-sm font-ui focus:outline-none focus:ring-2 focus:ring-accent"
-            />
-            <p className="mt-1 text-xs text-muted font-ui">
-              Leave blank to use Spotify title. This title is what users will see.
-            </p>
-            {sermon?.source_title && (
-              <p className="mt-1 text-xs text-muted font-ui">
-                Spotify title: {sermon.source_title}
-              </p>
-            )}
-          </div>
+          <AdminNotice
+            error={error}
+            notice={saved ? `Saved. Going back to ${backLabel}…` : null}
+          />
 
-          {/* Metadata fields */}
-          <div>
-            <label className="block text-sm font-medium text-text-main font-ui mb-1">Preacher</label>
-            <input
-              type="text"
-              value={form.preacher}
-              onChange={(e) => setForm((f) => ({ ...f, preacher: e.target.value }))}
-              className="w-full px-4 py-2 rounded-lg border border-amber-200 text-sm font-ui focus:outline-none focus:ring-2 focus:ring-accent"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-text-main font-ui mb-1">Church</label>
-            <input
-              type="text"
-              value={form.church}
-              onChange={(e) => setForm((f) => ({ ...f, church: e.target.value }))}
-              className="w-full px-4 py-2 rounded-lg border border-amber-200 text-sm font-ui focus:outline-none focus:ring-2 focus:ring-accent"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-text-main font-ui mb-1">Description</label>
-            <textarea
-              value={form.description}
-              onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
-              rows={4}
-              className="w-full px-4 py-2 rounded-lg border border-amber-200 text-sm font-ui focus:outline-none focus:ring-2 focus:ring-accent resize-none"
-            />
-          </div>
-
-          {/* Tag selector */}
-          <div>
-            <label className="block text-sm font-medium text-text-main font-ui mb-3">Pillar Tags</label>
-            <TagSelector
-              selected={selectedPillarIds}
-              onChange={setSelectedPillarIds}
-              source="admin"
-            />
-          </div>
-
-          {error && <p className="text-sm text-red-600 font-ui">{error}</p>}
-          {saved && (
-            <div className="flex items-center gap-2 text-green-700 text-sm font-ui">
-              <Check size={14} />
-              Saved — redirecting…
-            </div>
-          )}
-
-          {/* Actions */}
-          <div className="flex flex-wrap gap-3 pt-2">
+          <HStack wrap="wrap" gap={2}>
             {isApprovedSermon ? (
-              <button
-                onClick={() => handleSave('approved')}
-                disabled={saving || deleting}
-                className="flex items-center gap-2 px-5 py-2 bg-primary text-white text-sm font-ui font-medium rounded-lg hover:bg-accent transition-colors disabled:opacity-50"
-              >
-                <Save size={14} />
-                Save Changes
-              </button>
+              <Button variant="primary" label="Save changes" isDisabled={isBusy} onClick={() => handleSave('approved')} />
             ) : (
               <>
-                <button
-                  onClick={() => handleSave('approved')}
-                  disabled={saving || deleting}
-                  className="flex items-center gap-2 px-5 py-2 bg-primary text-white text-sm font-ui font-medium rounded-lg hover:bg-accent transition-colors disabled:opacity-50"
-                >
-                  {saving ? null : <Check size={14} />}
-                  Approve
-                </button>
-                <button
-                  onClick={() => handleSave('rejected')}
-                  disabled={saving || deleting}
-                  className="flex items-center gap-2 px-5 py-2 bg-red-100 text-red-700 text-sm font-ui font-medium rounded-lg hover:bg-red-200 transition-colors disabled:opacity-50"
-                >
-                  Reject
-                </button>
-                <button
-                  onClick={() => handleSave('unreviewed')}
-                  disabled={saving || deleting}
-                  className="flex items-center gap-2 px-5 py-2 bg-amber-50 text-muted text-sm font-ui font-medium rounded-lg hover:bg-amber-100 transition-colors disabled:opacity-50"
-                >
-                  <Save size={14} />
-                  Save & Keep Pending
-                </button>
+                <Button variant="primary" label="Approve" isDisabled={isBusy} onClick={() => handleSave('approved')} />
+                <Button label="Reject" isDisabled={isBusy} onClick={() => handleSave('rejected')} />
+                <Button label="Save and keep pending" isDisabled={isBusy} onClick={() => handleSave('unreviewed')} />
               </>
             )}
-            <button
+            <Button
+              variant="ghost"
+              label="Delete sermon"
+              isLoading={deleting}
+              isDisabled={saving || saved}
               onClick={handleDelete}
-              disabled={saving || deleting}
-              className="flex items-center gap-2 px-5 py-2 bg-red-50 text-red-700 text-sm font-ui font-medium rounded-lg hover:bg-red-100 transition-colors disabled:opacity-50"
-            >
-              <Trash2 size={14} />
-              {deleting ? 'Deleting...' : 'Delete Sermon'}
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
+              className="sm:ml-auto"
+            />
+          </HStack>
+        </VStack>
+        <SermonPlayer sermon={sermon} embedUrl={embedUrl} />
+      </Grid>
+      {confirmDialog}
+    </>
   );
 }

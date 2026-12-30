@@ -1,5 +1,9 @@
 import { useState } from 'react';
-import { Plus, Loader } from 'lucide-react';
+import { Button } from '@astryxdesign/core/Button';
+import { HStack } from '@astryxdesign/core/HStack';
+import { TextInput } from '@astryxdesign/core/TextInput';
+import { VStack } from '@astryxdesign/core/VStack';
+import AdminNotice from './AdminNotice';
 
 function extractShowId(input) {
   const value = input.trim();
@@ -67,8 +71,8 @@ export default function ShowImportForm({ onImported }) {
       } catch {
         data = null;
       }
-      if (!res.ok) throw new Error(data.error || 'Failed to import show');
-      setSuccess(`Imported "${data.show?.title}" with ${data.episodesImported} episode(s).`);
+      if (!res.ok) throw new Error(data?.error || 'Failed to import show');
+      setSuccess(`Imported “${data.show?.title}” with ${data.episodesImported} episode(s).`);
       setInput('');
       onImported?.();
     } catch (err) {
@@ -79,30 +83,25 @@ export default function ShowImportForm({ onImported }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-3">
-      <label className="block text-sm font-ui font-medium text-text-main">
-        Spotify Show URL or ID
-      </label>
-      <div className="flex gap-2">
-        <input
-          type="text"
+    <VStack className="gap-4">
+      <HStack as="form" align="end" gap={2} onSubmit={handleSubmit}>
+        <TextInput
+          label="Spotify show link or ID"
+          width="100%"
           value={input}
-          onChange={(e) => setInput(e.target.value)}
-          placeholder="https://open.spotify.com/show/… or show ID"
-          className="flex-1 px-4 py-2 rounded-lg border border-amber-200 text-sm font-ui focus:outline-none focus:ring-2 focus:ring-accent"
-          disabled={loading}
+          onChange={setInput}
+          placeholder="https://open.spotify.com/show/…"
+          isDisabled={loading}
         />
-        <button
+        <Button
           type="submit"
-          disabled={!input.trim() || loading}
-          className="flex items-center gap-2 px-4 py-2 bg-primary text-white text-sm font-ui font-medium rounded-lg hover:bg-accent transition-colors disabled:opacity-50"
-        >
-          {loading ? <Loader size={14} className="animate-spin" /> : <Plus size={14} />}
-          Add Show
-        </button>
-      </div>
-      {error && <p className="text-sm text-red-600 font-ui">{error}</p>}
-      {success && <p className="text-sm text-green-700 font-ui">{success}</p>}
-    </form>
+          label="Add show"
+          isDisabled={!input.trim()}
+          isLoading={loading}
+          className="shrink-0"
+        />
+      </HStack>
+      <AdminNotice error={error} notice={success} />
+    </VStack>
   );
 }

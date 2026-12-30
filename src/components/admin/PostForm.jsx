@@ -1,7 +1,15 @@
 import { useEffect, useState } from 'react';
-import { PencilLine, Plus, X } from 'lucide-react';
+import { Button } from '@astryxdesign/core/Button';
+import { HStack } from '@astryxdesign/core/HStack';
+import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
+import { Selector } from '@astryxdesign/core/Selector';
+import { Text } from '@astryxdesign/core/Text';
+import { TextArea } from '@astryxdesign/core/TextArea';
+import { TextInput } from '@astryxdesign/core/TextInput';
+import { VStack } from '@astryxdesign/core/VStack';
 import { deriveEmbedUrl } from '../../lib/embedUrl';
 import { slugify } from '../../lib/slug';
+import AdminNotice from './AdminNotice';
 
 const EMPTY_FORM = {
   title: '',
@@ -86,179 +94,109 @@ export default function PostForm({ post = null, pillars = [], saving = false, er
 
   const isEditing = Boolean(post);
 
+  const setField = (field) => (value) => setForm((prev) => ({ ...prev, [field]: value }));
+
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      <div className="flex gap-2">
-        {['article', 'clip'].map((type) => (
-          <button
-            key={type}
-            type="button"
-            onClick={() => setForm((prev) => ({ ...prev, contentType: type }))}
-            className="px-4 py-1.5 rounded-full text-sm font-ui font-medium transition-colors capitalize"
-            style={
-              form.contentType === type
-                ? { backgroundColor: '#2A1004', color: 'white' }
-                : { border: '1px solid rgba(180,130,70,0.2)', color: '#9A7A5A' }
-            }
-          >
-            {type}
-          </button>
-        ))}
-      </div>
+    <VStack as="form" onSubmit={handleSubmit} className="w-full max-w-[45rem] gap-6">
+      <SegmentedControl label="Post type" value={form.contentType} onChange={setField('contentType')}>
+        <SegmentedControlItem value="article" label="Article" />
+        <SegmentedControlItem value="clip" label="Clip" />
+      </SegmentedControl>
 
-      <div>
-        <label className="block text-sm font-medium text-text-main font-ui mb-1">Title</label>
-        <input
-          type="text"
-          value={form.title}
-          onChange={(e) => handleTitleChange(e.target.value)}
-          placeholder="e.g. Walking in Grace"
-          className="w-full px-4 py-2 rounded-lg border border-amber-200 text-sm font-ui focus:outline-none focus:ring-2 focus:ring-accent"
-          required
-        />
-      </div>
+      <TextInput label="Title" width="100%" required value={form.title} onChange={handleTitleChange} />
 
-      <div>
-        <label className="block text-sm font-medium text-text-main font-ui mb-1">Slug</label>
-        <input
-          type="text"
-          value={form.slug}
-          onChange={(e) => {
-            setSlugEdited(true);
-            setForm((prev) => ({ ...prev, slug: e.target.value }));
-          }}
-          placeholder="e.g. walking-in-grace"
-          className="w-full px-4 py-2 rounded-lg border border-amber-200 text-sm font-ui focus:outline-none focus:ring-2 focus:ring-accent"
-          required
-        />
-        {isEditing && (
-          <p className="text-xs text-muted font-ui mt-1">Editing the slug changes this post's URL.</p>
-        )}
-      </div>
+      <TextInput
+        label="Link name"
+        description={isEditing ? 'Changing this changes the post’s web address.' : 'Used in the web address.'}
+        width="100%"
+        required
+        value={form.slug}
+        onChange={(value) => {
+          setSlugEdited(true);
+          setField('slug')(value);
+        }}
+      />
 
-      <div>
-        <label className="block text-sm font-medium text-text-main font-ui mb-1">Excerpt</label>
-        <textarea
-          value={form.excerpt}
-          onChange={(e) => setForm((prev) => ({ ...prev, excerpt: e.target.value }))}
-          rows={2}
-          placeholder="One or two sentences for the card and search results"
-          className="w-full px-4 py-2 rounded-lg border border-amber-200 text-sm font-ui focus:outline-none focus:ring-2 focus:ring-accent resize-none"
-        />
-      </div>
+      <TextArea
+        label="Excerpt"
+        description="One or two sentences for the blog list and search results."
+        rows={2}
+        width="100%"
+        value={form.excerpt}
+        onChange={setField('excerpt')}
+      />
 
-      <div>
-        <label className="block text-sm font-medium text-text-main font-ui mb-1">Cover Image URL</label>
-        <input
-          type="text"
-          value={form.coverImageUrl}
-          onChange={(e) => setForm((prev) => ({ ...prev, coverImageUrl: e.target.value }))}
-          placeholder="https://..."
-          className="w-full px-4 py-2 rounded-lg border border-amber-200 text-sm font-ui focus:outline-none focus:ring-2 focus:ring-accent"
-        />
-      </div>
+      <TextInput
+        label="Cover image link"
+        isOptional
+        width="100%"
+        value={form.coverImageUrl}
+        onChange={setField('coverImageUrl')}
+        placeholder="https://…"
+      />
 
       {form.contentType === 'article' ? (
-        <div>
-          <label className="block text-sm font-medium text-text-main font-ui mb-1">Body (Markdown)</label>
-          <textarea
-            value={form.body}
-            onChange={(e) => setForm((prev) => ({ ...prev, body: e.target.value }))}
-            rows={16}
-            placeholder="# Heading&#10;&#10;Write your article in Markdown..."
-            className="w-full px-4 py-2 rounded-lg border border-amber-200 text-sm font-ui focus:outline-none focus:ring-2 focus:ring-accent font-mono"
-          />
-        </div>
+        <TextArea
+          label="Article"
+          description="Written in Markdown: # for a heading, ** for bold, > for a quote."
+          rows={18}
+          width="100%"
+          value={form.body}
+          onChange={setField('body')}
+        />
       ) : (
         <>
-          <div>
-            <label className="block text-sm font-medium text-text-main font-ui mb-1">Platform</label>
-            <div className="flex gap-2">
-              {['youtube', 'instagram'].map((p) => (
-                <button
-                  key={p}
-                  type="button"
-                  onClick={() => handlePlatformChange(p)}
-                  className="px-4 py-1.5 rounded-full text-sm font-ui font-medium transition-colors capitalize"
-                  style={
-                    form.platform === p
-                      ? { backgroundColor: '#2A1004', color: 'white' }
-                      : { border: '1px solid rgba(180,130,70,0.2)', color: '#9A7A5A' }
-                  }
-                >
-                  {p}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-text-main font-ui mb-1">Video / Post URL</label>
-            <input
-              type="text"
-              value={form.externalUrl}
-              onChange={(e) => handleExternalUrlChange(e.target.value)}
-              placeholder="Paste a YouTube or Instagram link"
-              className="w-full px-4 py-2 rounded-lg border border-amber-200 text-sm font-ui focus:outline-none focus:ring-2 focus:ring-accent"
+          <SegmentedControl label="Platform" value={form.platform} onChange={handlePlatformChange}>
+            <SegmentedControlItem value="youtube" label="YouTube" />
+            <SegmentedControlItem value="instagram" label="Instagram" />
+          </SegmentedControl>
+          <VStack gap={2}>
+            <TextInput
+              label="Video or post link"
+              width="100%"
               required
+              value={form.externalUrl}
+              onChange={handleExternalUrlChange}
+              placeholder={form.platform === 'instagram' ? 'https://www.instagram.com/reel/…' : 'https://www.youtube.com/watch?v=…'}
             />
-            <p className="text-xs text-muted font-ui mt-1">
-              {form.embedUrl ? `Embed derived: ${form.embedUrl}` : 'Paste a link to auto-derive the embed.'}
-            </p>
-          </div>
+            {form.externalUrl && (
+              <Text color="secondary" className="[overflow-wrap:anywhere]">
+                {form.embedUrl
+                  ? `The clip will play on the page from ${form.embedUrl}`
+                  : 'This link can’t be played on the page. Check that it matches the platform above.'}
+              </Text>
+            )}
+          </VStack>
         </>
       )}
 
-      <div>
-        <label className="block text-sm font-medium text-text-main font-ui mb-1">Theme (optional)</label>
-        <select
-          value={form.pillarId}
-          onChange={(e) => setForm((prev) => ({ ...prev, pillarId: e.target.value }))}
-          className="w-full px-4 py-2 rounded-lg border border-amber-200 text-sm font-ui focus:outline-none focus:ring-2 focus:ring-accent bg-white"
-        >
-          <option value="">No theme</option>
-          {pillars.map((pillar) => (
-            <option key={pillar.id} value={pillar.id}>
-              {pillar.name}
-            </option>
-          ))}
-        </select>
-      </div>
+      <Selector
+        label="Theme"
+        isOptional
+        width="100%"
+        placeholder="No theme"
+        hasClear
+        options={pillars.map((pillar) => ({ value: pillar.id, label: pillar.name }))}
+        value={form.pillarId || null}
+        onChange={(value) => setField('pillarId')(value || '')}
+      />
 
-      <div>
-        <label className="block text-sm font-medium text-text-main font-ui mb-1">Tags (comma separated)</label>
-        <input
-          type="text"
-          value={form.tags}
-          onChange={(e) => setForm((prev) => ({ ...prev, tags: e.target.value }))}
-          placeholder="grace, discipleship"
-          className="w-full px-4 py-2 rounded-lg border border-amber-200 text-sm font-ui focus:outline-none focus:ring-2 focus:ring-accent"
-        />
-      </div>
+      <TextInput
+        label="Tags"
+        isOptional
+        description="Separate them with commas."
+        width="100%"
+        value={form.tags}
+        onChange={setField('tags')}
+        placeholder="grace, discipleship"
+      />
 
-      {error && <p className="text-sm text-red-600 font-ui">{error}</p>}
+      <AdminNotice error={error} />
 
-      <div className="flex items-center gap-2">
-        <button
-          type="submit"
-          disabled={saving}
-          className="inline-flex items-center gap-2 px-5 py-2 bg-primary text-white text-sm font-ui font-medium rounded-lg hover:bg-accent transition-colors disabled:opacity-50"
-        >
-          {isEditing ? <PencilLine size={14} /> : <Plus size={14} />}
-          {saving ? 'Saving...' : (isEditing ? 'Update Post' : 'Create Post')}
-        </button>
-        {onCancel && (
-          <button
-            type="button"
-            onClick={onCancel}
-            disabled={saving}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-amber-50 text-muted text-sm font-ui font-medium rounded-lg hover:bg-amber-100 transition-colors disabled:opacity-50"
-          >
-            <X size={14} />
-            Cancel
-          </button>
-        )}
-      </div>
-    </form>
+      <HStack gap={2}>
+        <Button type="submit" variant="primary" label={isEditing ? 'Save post' : 'Create draft'} isLoading={saving} />
+        {onCancel && <Button label="Cancel" isDisabled={saving} onClick={onCancel} />}
+      </HStack>
+    </VStack>
   );
 }

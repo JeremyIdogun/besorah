@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Loader, Link2, LibraryBig } from 'lucide-react';
-
-function formatExpiry(iso) {
-  if (!iso) return null;
-  return new Date(iso).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
-}
+import { Button } from '@astryxdesign/core/Button';
+import { HStack } from '@astryxdesign/core/HStack';
+import { Text } from '@astryxdesign/core/Text';
+import { VStack } from '@astryxdesign/core/VStack';
+import { formatDateTime } from '../../lib/formatDate';
+import AdminNotice from './AdminNotice';
+import AdminSection from './AdminSection';
 
 async function parseApiResponse(res) {
   const raw = await res.text();
@@ -86,51 +87,36 @@ export default function SpotifyLibraryImportCard({ authState, authReason, onImpo
     }
   }
 
+  const authError = authMessage?.kind === 'error' ? authMessage.text : null;
+  const authNotice = authMessage?.kind === 'success' ? authMessage.text : null;
+
   return (
-    <div className="bg-card-bg rounded-2xl p-6 shadow-soft border border-amber-50 mb-8">
-      <h2 className="text-base font-bold text-text-main font-ui mb-2">Saved Episodes Import</h2>
-      <p className="text-sm text-muted font-ui mb-4">
-        Connect your Spotify account and ingest episodes from your "Your Episodes" library.
-      </p>
-
-      {authMessage && (
-        <p
-          className={`text-sm font-ui mb-3 ${
-            authMessage.kind === 'success' ? 'text-green-700' : 'text-red-600'
-          }`}
-        >
-          {authMessage.text}
-        </p>
-      )}
-
-      <p className="text-xs text-muted font-ui mb-1">
-        Connection status:{' '}
-        {checking ? 'Checking...' : connected ? 'Connected to Spotify' : 'Not connected'}
-      </p>
-      {scope && <p className="text-xs text-muted font-ui mb-1">Scope: {scope}</p>}
-      {expiresAt && <p className="text-xs text-muted font-ui mb-3">Token expires: {formatExpiry(expiresAt)}</p>}
-
-      <div className="flex flex-wrap gap-2">
-        <a
-          href="/api/spotify/auth/start"
-          className="inline-flex items-center gap-2 px-4 py-2 bg-primary text-white text-sm font-ui font-medium rounded-lg hover:bg-accent transition-colors"
-        >
-          <Link2 size={14} />
-          {connected ? 'Reconnect Spotify' : 'Connect Spotify'}
-        </a>
-
-        <button
+    <AdminSection
+      title="Your Spotify library"
+      description="Import the episodes you have saved to Your Episodes."
+    >
+      <VStack gap={1}>
+        <Text weight="semibold">
+          {checking ? 'Checking the connection…' : connected ? 'Connected to Spotify' : 'Not connected to Spotify'}
+        </Text>
+        {scope && <Text color="secondary" className="[overflow-wrap:anywhere]">Permissions: {scope}</Text>}
+        {expiresAt && <Text color="secondary">Access token expires {formatDateTime(expiresAt)}</Text>}
+      </VStack>
+      <HStack wrap="wrap" gap={2}>
+        <Button
+          label="Import saved episodes"
+          isDisabled={!connected || checking}
+          isLoading={loading}
           onClick={handleImportSaved}
-          disabled={!connected || checking || loading}
-          className="inline-flex items-center gap-2 px-4 py-2 bg-accent text-white text-sm font-ui font-medium rounded-lg hover:bg-primary transition-colors disabled:opacity-50"
-        >
-          {loading ? <Loader size={14} className="animate-spin" /> : <LibraryBig size={14} />}
-          Import Saved Episodes
-        </button>
-      </div>
-
-      {error && <p className="text-sm text-red-600 font-ui mt-3">{error}</p>}
-      {result && <p className="text-sm text-green-700 font-ui mt-3">{result}</p>}
-    </div>
+        />
+        {/* An API route, so it needs a full page load rather than client routing. */}
+        <Button
+          variant={connected ? 'ghost' : 'secondary'}
+          label={connected ? 'Reconnect Spotify' : 'Connect Spotify'}
+          onClick={() => { window.location.href = '/api/spotify/auth/start'; }}
+        />
+      </HStack>
+      <AdminNotice error={error || authError} notice={result || authNotice} />
+    </AdminSection>
   );
 }

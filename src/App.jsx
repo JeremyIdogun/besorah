@@ -20,6 +20,7 @@ import ApprovedSermons from './pages/admin/ApprovedSermons';
 import Themes from './pages/admin/Themes';
 import AdminBlog from './pages/admin/Blog';
 import AdminGate from './components/admin/AdminGate';
+import AdminLayout from './components/admin/AdminLayout';
 import PostHogAdminIdentity from './components/admin/PostHogAdminIdentity';
 import NotFound from './pages/NotFound';
 import ScrollToTop from './components/ScrollToTop';
@@ -105,7 +106,9 @@ export default function App() {
             path="/admin"
             element={
               <AdminGate>
-                <Dashboard />
+                <AdminLayout>
+                  <Dashboard />
+                </AdminLayout>
               </AdminGate>
             }
           />
@@ -113,7 +116,9 @@ export default function App() {
             path="/admin/shows"
             element={
               <AdminGate>
-                <Shows />
+                <AdminLayout>
+                  <Shows />
+                </AdminLayout>
               </AdminGate>
             }
           />
@@ -121,7 +126,9 @@ export default function App() {
             path="/admin/review"
             element={
               <AdminGate>
-                <ReviewQueue />
+                <AdminLayout>
+                  <ReviewQueue />
+                </AdminLayout>
               </AdminGate>
             }
           />
@@ -129,7 +136,9 @@ export default function App() {
             path="/admin/approved"
             element={
               <AdminGate>
-                <ApprovedSermons />
+                <AdminLayout>
+                  <ApprovedSermons />
+                </AdminLayout>
               </AdminGate>
             }
           />
@@ -137,7 +146,9 @@ export default function App() {
             path="/admin/themes"
             element={
               <AdminGate>
-                <Themes />
+                <AdminLayout>
+                  <Themes />
+                </AdminLayout>
               </AdminGate>
             }
           />
@@ -145,7 +156,9 @@ export default function App() {
             path="/admin/blog"
             element={
               <AdminGate>
-                <AdminBlog />
+                <AdminLayout>
+                  <AdminBlog />
+                </AdminLayout>
               </AdminGate>
             }
           />
@@ -153,7 +166,9 @@ export default function App() {
             path="/admin/sermons/:id"
             element={
               <AdminGate>
-                <SermonEdit />
+                <AdminLayout>
+                  <SermonEdit />
+                </AdminLayout>
               </AdminGate>
             }
           />

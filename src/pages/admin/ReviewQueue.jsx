@@ -7,8 +7,14 @@ import {
   saveAdminSermonReviewsBulk,
 } from '../../lib/queries';
 import ReviewQueueTable from '../../components/admin/ReviewQueueTable';
-import { Link } from 'react-router-dom';
-import { ArrowLeft, ChevronLeft, ChevronRight, Search } from 'lucide-react';
+import { Button } from '@astryxdesign/core/Button';
+import { Text } from '@astryxdesign/core/Text';
+import { TextInput } from '@astryxdesign/core/TextInput';
+import AdminHeader from '../../components/admin/AdminHeader';
+import AdminNotice from '../../components/admin/AdminNotice';
+import ResultPages from '../../components/public/ResultPages';
+import { useConfirm } from '../../hooks/useConfirm';
+import { scrollToTop } from '../../lib/scrollToTop';
 
 const PAGE_SIZE = 25;
 
@@ -24,6 +30,7 @@ export default function ReviewQueue() {
   const [notice, setNotice] = useState(null);
   const [page, setPage] = useState(1);
   const [query, setQuery] = useState('');
+  const [confirm, confirmDialog] = useConfirm();
 
   const filteredSermons = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -208,9 +215,11 @@ export default function ReviewQueue() {
     if (!selectedSermons.length) return;
 
     const count = selectedSermons.length;
-    const confirmed = window.confirm(
-      `Delete ${count} selected sermon${count === 1 ? '' : 's'} permanently? This cannot be undone.`,
-    );
+    const confirmed = await confirm({
+      title: `Delete ${count} ${count === 1 ? 'sermon' : 'sermons'}?`,
+      description: 'They will be removed from the app permanently. This cannot be undone.',
+      actionLabel: 'Delete',
+    });
     if (!confirmed) return;
 
     setBulkSaving(true);
@@ -269,7 +278,11 @@ export default function ReviewQueue() {
     const sermon = sermons.find((row) => row.id === sermonId);
     if (!sermon) return;
 
-    const confirmed = window.confirm(`Delete "${sermon.title}" permanently from the app? This cannot be undone.`);
+    const confirmed = await confirm({
+      title: 'Delete this sermon?',
+      description: `“${sermon.title}” will be removed from the app permanently. This cannot be undone.`,
+      actionLabel: 'Delete',
+    });
     if (!confirmed) return;
 
     setSavingBySermonId((prev) => ({ ...prev, [sermonId]: true }));
@@ -297,111 +310,71 @@ export default function ReviewQueue() {
     }
   }
 
+  function goToPage(nextPage) {
+    setPage(nextPage);
+    scrollToTop();
+  }
+
+  const count = filteredSermons.length;
+  const emptyState = query
+    ? {
+      title: 'No pending sermons match this search',
+      actions: <Button label="Clear search" onClick={() => setQuery('')} />,
+    }
+    : {
+      title: 'Nothing is waiting for review',
+      description: 'Newly imported sermons appear here before they go on the site.',
+      actions: <Button label="Import more sermons" href="/admin/shows" />,
+    };
+
   return (
-    <div className="min-h-screen bg-background">
-      <div className="max-w-5xl mx-auto px-4 py-10">
-        <Link
-          to="/admin"
-          className="inline-flex items-center gap-1 text-sm text-muted hover:text-primary font-ui mb-6 transition-colors"
-        >
-          <ArrowLeft size={14} />
-          Dashboard
-        </Link>
-
-        <div className="flex items-center justify-between mb-2">
-          <h1
-            className="text-3xl font-bold"
-            style={{ color: '#8B4513', fontFamily: 'Georgia, serif' }}
-          >
-            Review Queue
-          </h1>
-          {!loading && (
-            <span className="text-sm text-muted font-ui">
-              {query ? `${filteredSermons.length} match${filteredSermons.length !== 1 ? 'es' : ''}` : `${sermons.length} pending`}
-            </span>
-          )}
-        </div>
-        <p className="text-sm text-muted font-ui mb-8">
-          Review imported sermons, approve or correct pillar tags.
-        </p>
-
-        {error && <p className="text-sm text-red-600 font-ui mb-4">{error}</p>}
-        {notice && <p className="text-sm text-green-700 font-ui mb-4">{notice}</p>}
-
-        <div className="relative mb-4">
-          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-          <input
-            type="text"
-            value={query}
-            onChange={(e) => {
-              setQuery(e.target.value);
-              setPage(1);
-            }}
-            placeholder="Search pending sermons by title, preacher, church, or description"
-            className="w-full pl-9 pr-3 py-2 rounded-lg border border-amber-200 bg-white text-sm font-ui focus:outline-none focus:ring-2 focus:ring-accent"
-          />
-        </div>
-
-        <div className="bg-card-bg rounded-2xl p-6 shadow-soft border border-amber-50">
-          <ReviewQueueTable
-            sermons={pageSermons}
-            pillars={pillars}
-            loading={loading}
-            selectedSermonIds={selectedSermonIds}
-            draftPillarIdsBySermonId={draftPillarIdsBySermonId}
-            savingBySermonId={savingBySermonId}
-            bulkSaving={bulkSaving}
-            onToggleSermonSelection={toggleSermonSelection}
-            onToggleAllSermonSelection={toggleAllSermonSelection}
-            onUpdateDraftPillarIds={updateDraftPillarIds}
-            onReviewOne={reviewOne}
-            onReviewBulk={reviewBulk}
-            onDeleteBulk={deleteBulk}
-            onDeleteOne={deleteOne}
-            emptyMessage={query ? 'No pending sermons match this search.' : 'No sermons pending review.'}
-          />
-        </div>
-
-        {!loading && totalPages > 1 && (
-          <div className="flex items-center justify-center gap-2 mt-6">
-            <button
-              onClick={() => setPage(1)}
-              disabled={currentPage <= 1}
-              className="inline-flex items-center gap-1 px-3 py-2 rounded-lg border border-amber-200 text-sm font-ui text-muted hover:text-primary hover:border-primary transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-            >
-              <ChevronLeft size={15} />
-              <ChevronLeft size={15} className="-ml-2" />
-            </button>
-            <button
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              disabled={currentPage <= 1}
-              className="inline-flex items-center gap-1 px-3 py-2 rounded-lg border border-amber-200 text-sm font-ui text-muted hover:text-primary hover:border-primary transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-            >
-              <ChevronLeft size={15} />
-              Prev
-            </button>
-            <span className="text-sm font-ui text-muted px-2">
-              Page {currentPage} of {totalPages}
-            </span>
-            <button
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              disabled={currentPage >= totalPages}
-              className="inline-flex items-center gap-1 px-3 py-2 rounded-lg border border-amber-200 text-sm font-ui text-muted hover:text-primary hover:border-primary transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-            >
-              Next
-              <ChevronRight size={15} />
-            </button>
-            <button
-              onClick={() => setPage(totalPages)}
-              disabled={currentPage >= totalPages}
-              className="inline-flex items-center gap-1 px-3 py-2 rounded-lg border border-amber-200 text-sm font-ui text-muted hover:text-primary hover:border-primary transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-            >
-              <ChevronRight size={15} />
-              <ChevronRight size={15} className="-ml-2" />
-            </button>
-          </div>
+    <>
+      <AdminHeader title="Review queue" description="Check the themes, then approve or reject each imported sermon.">
+        {!loading && (
+          <Text hasTabularNumbers color="secondary">
+            {query ? `${count} ${count === 1 ? 'match' : 'matches'}` : `${sermons.length} pending`}
+          </Text>
         )}
-      </div>
-    </div>
+      </AdminHeader>
+
+      <AdminNotice error={error} notice={notice} />
+
+      <TextInput
+        type="search"
+        label="Search pending sermons"
+        isLabelHidden
+        startIcon="search"
+        width="100%"
+        value={query}
+        onChange={(value) => {
+          setQuery(value);
+          setPage(1);
+        }}
+        placeholder="Search by title, preacher, church or description"
+      />
+
+      {!(error && !sermons.length) && (
+        <ReviewQueueTable
+          sermons={pageSermons}
+          pillars={pillars}
+          loading={loading}
+          selectedSermonIds={selectedSermonIds}
+          draftPillarIdsBySermonId={draftPillarIdsBySermonId}
+          savingBySermonId={savingBySermonId}
+          bulkSaving={bulkSaving}
+          onToggleSermonSelection={toggleSermonSelection}
+          onToggleAllSermonSelection={toggleAllSermonSelection}
+          onUpdateDraftPillarIds={updateDraftPillarIds}
+          onReviewOne={reviewOne}
+          onReviewBulk={reviewBulk}
+          onDeleteBulk={deleteBulk}
+          onDeleteOne={deleteOne}
+          emptyState={emptyState}
+        />
+      )}
+
+      {!loading && <ResultPages page={currentPage} total={count} pageSize={PAGE_SIZE} onChange={goToPage} />}
+      {confirmDialog}
+    </>
   );
 }

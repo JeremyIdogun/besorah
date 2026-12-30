@@ -4,31 +4,45 @@ import ShowImportForm from '../../components/admin/ShowImportForm';
 import SyncButton from '../../components/admin/SyncButton';
 import SpotifyLibraryImportCard from '../../components/admin/SpotifyLibraryImportCard';
 import YouTubePlaylistImportCard from '../../components/admin/YouTubePlaylistImportCard';
-import { Link, useLocation } from 'react-router-dom';
-import { ArrowLeft, Trash2 } from 'lucide-react';
-
-function formatDate(d) {
-  if (!d) return 'Never';
-  return new Date(d).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
-}
+import { useLocation } from 'react-router-dom';
+import { Button } from '@astryxdesign/core/Button';
+import { HStack } from '@astryxdesign/core/HStack';
+import { pixel, proportional, Table } from '@astryxdesign/core/Table';
+import { Text } from '@astryxdesign/core/Text';
+import { VStack } from '@astryxdesign/core/VStack';
+import AdminHeader from '../../components/admin/AdminHeader';
+import AdminNotice from '../../components/admin/AdminNotice';
+import AdminSection from '../../components/admin/AdminSection';
+import StatusText from '../../components/admin/StatusText';
+import TableSkeleton from '../../components/admin/TableSkeleton';
+import { useConfirm } from '../../hooks/useConfirm';
+import { formatDateTime } from '../../lib/formatDate';
 
 export default function Shows() {
   const [shows, setShows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [deletingId, setDeletingId] = useState(null);
+  const [error, setError] = useState(null);
+  const [confirm, confirmDialog] = useConfirm();
   const location = useLocation();
   const query = new URLSearchParams(location.search);
   const spotifyAuth = query.get('spotifyAuth');
   const spotifyAuthReason = query.get('reason');
 
   async function handleDelete(show) {
-    if (!window.confirm(`Remove "${show.title}"? This won't delete its imported sermons.`)) return;
+    const confirmed = await confirm({
+      title: 'Remove this show?',
+      description: `“${show.title}” will stop syncing. Sermons already imported from it stay.`,
+      actionLabel: 'Remove',
+    });
+    if (!confirmed) return;
     setDeletingId(show.id);
+    setError(null);
     try {
       await deleteSpotifyShow(show.id);
       load();
     } catch (err) {
-      alert(err.message || 'Failed to remove show');
+      setError(err.message || 'Failed to remove show');
     } finally {
       setDeletingId(null);
     }
@@ -38,110 +52,76 @@ export default function Shows() {
     setLoading(true);
     getSpotifyShows()
       .then(setShows)
-      .catch(console.error)
+      .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
   }, []);
 
   useEffect(() => { load(); }, [load]);
 
+  const columns = [
+    {
+      key: 'title',
+      header: 'Show',
+      width: proportional(1, { minWidth: 240 }),
+      renderCell: (show) => (
+        <HStack align="center" gap={3}>
+          {show.image_url && (
+            <img src={show.image_url} alt="" width="48" height="48" className="h-12 w-12 shrink-0 object-cover" />
+          )}
+          <VStack>
+            <Text weight="semibold">{show.title}</Text>
+            {show.publisher && <Text color="secondary">{show.publisher}</Text>}
+          </VStack>
+        </HStack>
+      ),
+    },
+    { key: 'status', header: 'Status', width: pixel(110), renderCell: (show) => <StatusText status={show.status} /> },
+    {
+      key: 'last_synced_at',
+      header: 'Last synced',
+      width: pixel(190),
+      renderCell: (show) => formatDateTime(show.last_synced_at, 'Never'),
+    },
+    {
+      key: 'actions',
+      header: 'Actions',
+      width: pixel(220),
+      align: 'end',
+      renderCell: (show) => (
+        <HStack justify="end" gap={1}>
+          <SyncButton showId={show.spotify_show_id} onSynced={load} />
+          <Button
+            variant="ghost"
+            label="Remove"
+            aria-label={`Remove ${show.title}`}
+            isLoading={deletingId === show.id}
+            onClick={() => handleDelete(show)}
+          />
+        </HStack>
+      ),
+    },
+  ];
+
   return (
-    <div className="min-h-screen bg-background">
-      <div className="max-w-4xl mx-auto px-4 py-10">
-        <Link
-          to="/admin"
-          className="inline-flex items-center gap-1 text-sm text-muted hover:text-primary font-ui mb-6 transition-colors"
-        >
-          <ArrowLeft size={14} />
-          Dashboard
-        </Link>
+    <>
+      <AdminHeader title="Sources" description="Where sermons are imported from. New ones go to the review queue." />
 
-        <h1
-          className="text-3xl font-bold mb-2"
-          style={{ color: '#8B4513', fontFamily: 'Georgia, serif' }}
-        >
-          Content Sources
-        </h1>
-        <p className="text-sm text-muted font-ui mb-8">
-          Add and manage Spotify shows and YouTube playlists to import sermons from.
-        </p>
-
-        <div className="bg-card-bg rounded-2xl p-6 shadow-soft border border-amber-50 mb-8">
-          <h2 className="text-base font-bold text-text-main font-ui mb-4">Add New Spotify Show</h2>
-          <ShowImportForm onImported={load} />
-        </div>
-
-        <SpotifyLibraryImportCard
-          authState={spotifyAuth}
-          authReason={spotifyAuthReason}
-          onImported={load}
-        />
-
-        <YouTubePlaylistImportCard onImported={load} />
-
-        <h2
-          className="text-lg font-bold mb-4"
-          style={{ color: '#8B4513', fontFamily: 'Georgia, serif' }}
-        >
-          Tracked Spotify Shows
-        </h2>
-
-        {loading ? (
-          <div className="space-y-3">
-            {Array.from({ length: 3 }).map((_, i) => (
-              <div key={i} className="h-20 bg-amber-50 rounded-xl animate-pulse" />
-            ))}
-          </div>
+      <AdminSection title="Spotify shows" description="Add a podcast, then sync it to bring in new episodes.">
+        <ShowImportForm onImported={load} />
+        <AdminNotice error={error} />
+        {loading && shows.length === 0 ? (
+          <TableSkeleton rows={3} height={72} />
         ) : shows.length === 0 ? (
-          <p className="text-muted font-ui text-sm py-6">No shows added yet.</p>
+          <Text color="secondary">No shows yet.</Text>
         ) : (
-          <div className="space-y-3">
-            {shows.map((show) => (
-              <div
-                key={show.id}
-                className="flex items-start justify-between gap-4 bg-card-bg rounded-xl p-5 shadow-soft border border-amber-50"
-              >
-                <div className="flex items-start gap-4">
-                  {show.image_url && (
-                    <img
-                      src={show.image_url}
-                      alt={show.title}
-                      className="w-12 h-12 rounded-lg object-cover flex-shrink-0"
-                    />
-                  )}
-                  <div>
-                    <p className="font-medium text-text-main font-ui">{show.title}</p>
-                    {show.publisher && (
-                      <p className="text-xs text-muted font-ui">{show.publisher}</p>
-                    )}
-                    <p className="text-xs text-muted font-ui mt-1">
-                      Last synced: {formatDate(show.last_synced_at)}
-                    </p>
-                    <span
-                      className={`text-xs font-ui font-medium capitalize mt-1 inline-block ${
-                        show.status === 'active' ? 'text-green-700' : 'text-muted'
-                      }`}
-                    >
-                      {show.status}
-                    </span>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2 flex-shrink-0">
-                  <SyncButton showId={show.spotify_show_id} onSynced={load} />
-                  <button
-                    onClick={() => handleDelete(show)}
-                    disabled={deletingId === show.id}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-red-200 text-xs font-ui text-red-600 hover:bg-red-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                    title="Remove show"
-                  >
-                    <Trash2 size={13} />
-                    {deletingId === show.id ? 'Removing…' : 'Remove'}
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
+          <Table data={shows} columns={columns} idKey="id" />
         )}
-      </div>
-    </div>
+      </AdminSection>
+
+      <SpotifyLibraryImportCard authState={spotifyAuth} authReason={spotifyAuthReason} onImported={load} />
+
+      <YouTubePlaylistImportCard onImported={load} />
+      {confirmDialog}
+    </>
   );
 }

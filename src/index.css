@@ -34,23 +34,10 @@ html {
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  --background: #EAE0D0;
-  --surface: #FBF4E8;
-  --nav-bg: #3A1806;
-  --hero-bg: #2A1004;
-  --primary: #2A1004;
-  --accent: #C17B3F;
-  --gold: #D4A017;
-  --text-main: #1A0E06;
-  --muted-dark: #9A7A5A;
-  --muted-light: #8A6A4A;
-  --border: rgba(180, 130, 70, 0.14);
-}
-
+/* The page behind the app: matches the paper of the Besorah theme. */
 body {
-  background-color: var(--background);
-  color: var(--text-main);
+  background-color: #FBF4E8;
+  color: #1A0E06;
   margin: 0;
   -webkit-font-smoothing: antialiased;
 }
@@ -66,21 +53,12 @@ body {
   font-family: theme('fontFamily.sans');
   font-size: 1rem;
   line-height: 1.5;
-  color: var(--text-main);
+  color: var(--color-text-primary);
 }
 
-.search-input-dark::placeholder {
-  color: rgba(200, 176, 144, 0.50);
-}
-
-.search-input-light::placeholder {
-  color: #8A6A4A;
-}
-
-/* Focus-visible for keyboard navigation */
+/* Focus-visible for keyboard navigation. Text fields draw their own ring on the field box. */
 a:focus-visible,
 button:focus-visible,
-input:focus-visible,
 [tabindex]:focus-visible {
   outline: 2px solid var(--color-text-accent);
   outline-offset: 2px;
