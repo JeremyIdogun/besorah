@@ -40,11 +40,11 @@ function Row({ sermon }) {
 }
 
 /** Sermons as full-width rows: easier to scan by title and preacher than a card grid. */
-export default function SermonRows({ sermons, loading }) {
+export default function SermonRows({ sermons, loading, count = 6 }) {
   if (loading) {
     return (
       <VStack gap={5} aria-busy="true" aria-label="Loading sermons">
-        {Array.from({ length: 6 }).map((_, i) => (
+        {Array.from({ length: count }).map((_, i) => (
           <Skeleton key={i} height={96} radius={1} index={i} />
         ))}
       </VStack>

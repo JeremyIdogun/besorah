@@ -96,7 +96,9 @@ export async function getSermonsByPillar(pillarId, { page = 1, pageSize = 24 } =
 }
 
 export async function searchSermons(query, { page = 1, pageSize = 20 } = {}) {
-  const q = `%${query}%`;
+  // Quoted so commas, dots and brackets in a search stay part of the text
+  // instead of being read as filter syntax.
+  const q = `"%${query.replace(/[\\"]/g, '\\$&')}%"`;
   const from = (page - 1) * pageSize;
   const to = from + pageSize - 1;
   const { data, error, count } = await supabase

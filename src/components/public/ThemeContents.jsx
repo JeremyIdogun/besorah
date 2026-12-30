@@ -16,7 +16,7 @@ function Entry({ pillar }) {
   const { name, slug, sermon_count: count = 0 } = pillar;
   const description = summarise(pillar.description);
   return (
-    <VStack as="li">
+    <VStack as="li" className="break-inside-avoid">
       <Link
         href={`/pillar/${slug}`}
         label={`${name}, ${count} ${count === 1 ? 'sermon' : 'sermons'}`}
@@ -47,7 +47,7 @@ function Entry({ pillar }) {
 }
 
 /** Every theme with its sermon count, set like the contents page of a book. */
-export default function ThemeContents({ pillars, loading }) {
+export default function ThemeContents({ pillars, loading, isWide = false }) {
   return (
     <VStack gap={4}>
       <HStack align="end" justify="between" className="border-b border-ink pb-3">
@@ -61,7 +61,10 @@ export default function ThemeContents({ pillars, loading }) {
           ))}
         </VStack>
       ) : pillars.length > 0 ? (
-        <VStack as="ul" className="m-0 list-none p-0">
+        <VStack
+          as="ul"
+          className={`m-0 list-none p-0 ${isWide ? 'lg:block lg:columns-2 lg:gap-x-16' : ''}`}
+        >
           {pillars.map((pillar) => (
             <Entry key={pillar.id} pillar={pillar} />
           ))}

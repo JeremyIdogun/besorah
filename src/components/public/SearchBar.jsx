@@ -7,6 +7,12 @@ import { TextInput } from '@astryxdesign/core/TextInput';
 /** Colours come from the surrounding theme region, so it needs no light or dark variant. */
 export default function SearchBar({ initialValue = '', onSearch, placeholder = 'Title, preacher or church', className = '' }) {
   const [value, setValue] = useState(initialValue);
+  // Follow the URL when the query changes from outside, e.g. Back or "Clear search".
+  const [lastInitial, setLastInitial] = useState(initialValue);
+  if (initialValue !== lastInitial) {
+    setLastInitial(initialValue);
+    setValue(initialValue);
+  }
   const navigate = useNavigate();
 
   function handleSubmit(e) {
