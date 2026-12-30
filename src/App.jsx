@@ -1,5 +1,7 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { Analytics } from '@vercel/analytics/react';
+import { LinkProvider } from '@astryxdesign/core/Link';
+import RouterLink from './components/RouterLink';
 import Navbar from './components/public/Navbar';
 import Footer from './components/public/Footer';
 import Home from './pages/public/Home';
@@ -35,135 +37,137 @@ function PublicLayout({ children }) {
 export default function App() {
   return (
     <BrowserRouter>
-      <ScrollToTop />
-      <PostHogAdminIdentity />
-      <Routes>
-        {/* Public routes */}
-        <Route
-          path="/"
-          element={
-            <PublicLayout>
-              <Home />
-            </PublicLayout>
-          }
-        />
-        <Route
-          path="/pillar/:slug"
-          element={
-            <PublicLayout>
-              <Pillar />
-            </PublicLayout>
-          }
-        />
-        <Route
-          path="/search"
-          element={
-            <PublicLayout>
-              <Search />
-            </PublicLayout>
-          }
-        />
-        <Route
-          path="/sermon/:id"
-          element={
-            <PublicLayout>
-              <SermonDetail />
-            </PublicLayout>
-          }
-        />
-        <Route
-          path="/about"
-          element={
-            <PublicLayout>
-              <About />
-            </PublicLayout>
-          }
-        />
-        <Route
-          path="/blog"
-          element={
-            <PublicLayout>
-              <Blog />
-            </PublicLayout>
-          }
-        />
-        <Route
-          path="/blog/:slug"
-          element={
-            <PublicLayout>
-              <BlogPost />
-            </PublicLayout>
-          }
-        />
+      <LinkProvider component={RouterLink}>
+        <ScrollToTop />
+        <PostHogAdminIdentity />
+        <Routes>
+          {/* Public routes */}
+          <Route
+            path="/"
+            element={
+              <PublicLayout>
+                <Home />
+              </PublicLayout>
+            }
+          />
+          <Route
+            path="/pillar/:slug"
+            element={
+              <PublicLayout>
+                <Pillar />
+              </PublicLayout>
+            }
+          />
+          <Route
+            path="/search"
+            element={
+              <PublicLayout>
+                <Search />
+              </PublicLayout>
+            }
+          />
+          <Route
+            path="/sermon/:id"
+            element={
+              <PublicLayout>
+                <SermonDetail />
+              </PublicLayout>
+            }
+          />
+          <Route
+            path="/about"
+            element={
+              <PublicLayout>
+                <About />
+              </PublicLayout>
+            }
+          />
+          <Route
+            path="/blog"
+            element={
+              <PublicLayout>
+                <Blog />
+              </PublicLayout>
+            }
+          />
+          <Route
+            path="/blog/:slug"
+            element={
+              <PublicLayout>
+                <BlogPost />
+              </PublicLayout>
+            }
+          />
 
-        {/* Admin routes */}
-        <Route path="/admin/login" element={<AdminLogin />} />
-        <Route
-          path="/admin"
-          element={
-            <AdminGate>
-              <Dashboard />
-            </AdminGate>
-          }
-        />
-        <Route
-          path="/admin/shows"
-          element={
-            <AdminGate>
-              <Shows />
-            </AdminGate>
-          }
-        />
-        <Route
-          path="/admin/review"
-          element={
-            <AdminGate>
-              <ReviewQueue />
-            </AdminGate>
-          }
-        />
-        <Route
-          path="/admin/approved"
-          element={
-            <AdminGate>
-              <ApprovedSermons />
-            </AdminGate>
-          }
-        />
-        <Route
-          path="/admin/themes"
-          element={
-            <AdminGate>
-              <Themes />
-            </AdminGate>
-          }
-        />
-        <Route
-          path="/admin/blog"
-          element={
-            <AdminGate>
-              <AdminBlog />
-            </AdminGate>
-          }
-        />
-        <Route
-          path="/admin/sermons/:id"
-          element={
-            <AdminGate>
-              <SermonEdit />
-            </AdminGate>
-          }
-        />
-        <Route
-          path="*"
-          element={
-            <PublicLayout>
-              <NotFound />
-            </PublicLayout>
-          }
-        />
-      </Routes>
-      <Analytics />
+          {/* Admin routes */}
+          <Route path="/admin/login" element={<AdminLogin />} />
+          <Route
+            path="/admin"
+            element={
+              <AdminGate>
+                <Dashboard />
+              </AdminGate>
+            }
+          />
+          <Route
+            path="/admin/shows"
+            element={
+              <AdminGate>
+                <Shows />
+              </AdminGate>
+            }
+          />
+          <Route
+            path="/admin/review"
+            element={
+              <AdminGate>
+                <ReviewQueue />
+              </AdminGate>
+            }
+          />
+          <Route
+            path="/admin/approved"
+            element={
+              <AdminGate>
+                <ApprovedSermons />
+              </AdminGate>
+            }
+          />
+          <Route
+            path="/admin/themes"
+            element={
+              <AdminGate>
+                <Themes />
+              </AdminGate>
+            }
+          />
+          <Route
+            path="/admin/blog"
+            element={
+              <AdminGate>
+                <AdminBlog />
+              </AdminGate>
+            }
+          />
+          <Route
+            path="/admin/sermons/:id"
+            element={
+              <AdminGate>
+                <SermonEdit />
+              </AdminGate>
+            }
+          />
+          <Route
+            path="*"
+            element={
+              <PublicLayout>
+                <NotFound />
+              </PublicLayout>
+            }
+          />
+        </Routes>
+        <Analytics />
+      </LinkProvider>
     </BrowserRouter>
   );
 }

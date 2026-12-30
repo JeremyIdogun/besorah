@@ -1,38 +1,44 @@
-import { Link } from 'react-router-dom';
+import { HStack } from '@astryxdesign/core/HStack';
+import { VStack } from '@astryxdesign/core/VStack';
+import { Link } from '@astryxdesign/core/Link';
+import { Text } from '@astryxdesign/core/Text';
+import CoverRegion from './CoverRegion';
+
+const LINKS = [
+  { href: '/', label: 'Home' },
+  { href: '/search', label: 'Search' },
+  { href: '/blog', label: 'Blog' },
+  { href: '/about', label: 'About' },
+];
 
 export default function Footer() {
   return (
-    <footer style={{ backgroundColor: '#2A1004', marginTop: 52, padding: '36px 64px' }}>
-      <div className="max-w-6xl mx-auto">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 mb-5">
-          <div>
-            <Link to="/" className="inline-block mb-2">
-              <img
-                src="/branding/besorah_primary_logo.svg"
-                alt="Besorah"
-                className="w-auto"
-                style={{ height: 26 }}
-              />
-            </Link>
-            <p className="text-xs font-ui" style={{ color: '#9A7A5A' }}>
-              Good News, Organised by Theme.
-            </p>
-          </div>
-
-          <nav className="flex flex-wrap gap-x-7 gap-y-2 text-sm font-ui">
-            <Link to="/" className="transition-colors duration-150 hover:text-[#FBF0E0]" style={{ color: '#9A7A5A' }}>Home</Link>
-            <Link to="/search" className="transition-colors duration-150 hover:text-[#FBF0E0]" style={{ color: '#9A7A5A' }}>Search</Link>
-            <Link to="/blog" className="transition-colors duration-150 hover:text-[#FBF0E0]" style={{ color: '#9A7A5A' }}>Blog</Link>
-            <Link to="/about" className="transition-colors duration-150 hover:text-[#FBF0E0]" style={{ color: '#9A7A5A' }}>About</Link>
-          </nav>
-        </div>
-
-        <div className="pt-5" style={{ borderTop: '1px solid rgba(255,255,255,0.07)' }}>
-          <p className="text-xs font-ui" style={{ color: '#6A4A2A' }}>
+    <CoverRegion>
+      <VStack as="footer" className="bg-page">
+        <VStack className="mx-auto w-full max-w-site gap-12 px-4 py-16 sm:px-16">
+          <HStack wrap="wrap" align="end" justify="between" className="gap-8">
+            <VStack gap={2}>
+              <Text className="font-display text-section text-ink">Besorah</Text>
+              <Text color="secondary">Good news, organised by theme.</Text>
+            </VStack>
+            <HStack as="nav" aria-label="Footer" wrap="wrap" className="gap-x-8">
+              {LINKS.map(({ href, label }) => (
+                <Link
+                  key={href}
+                  href={href}
+                  color="inherit"
+                  className="inline-flex min-h-11 items-center text-ink-soft no-underline hover:text-highlight"
+                >
+                  {label}
+                </Link>
+              ))}
+            </HStack>
+          </HStack>
+          <Text type="supporting" color="secondary">
             &copy; {new Date().getFullYear()} Besorah. All rights reserved.
-          </p>
-        </div>
-      </div>
-    </footer>
+          </Text>
+        </VStack>
+      </VStack>
+    </CoverRegion>
   );
 }

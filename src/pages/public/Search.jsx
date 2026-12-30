@@ -75,7 +75,7 @@ export default function Search() {
           >
             Search Sermons
           </h1>
-          <SearchBar initialValue={q} onSearch={handleSearch} variant="light" />
+          <SearchBar initialValue={q} onSearch={handleSearch} className="mx-auto" />
         </div>
       </div>
 
