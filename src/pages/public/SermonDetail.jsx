@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { useParams, useLocation } from 'react-router-dom';
-import { Check, Share2 } from 'lucide-react';
 import { BreadcrumbItem, Breadcrumbs } from '@astryxdesign/core/Breadcrumbs';
 import { Button } from '@astryxdesign/core/Button';
 import { Grid } from '@astryxdesign/core/Grid';
@@ -14,6 +13,7 @@ import { getSermonById, getRelatedSermons, logSermonView } from '../../lib/queri
 import PageBody from '../../components/public/PageBody';
 import PageCover from '../../components/public/PageCover';
 import PageMessage from '../../components/public/PageMessage';
+import ShareButton from '../../components/public/ShareButton';
 import SermonDescription from '../../components/public/SermonDescription';
 import SermonPlayer from '../../components/public/SermonPlayer';
 import SermonRows from '../../components/public/SermonRows';
@@ -29,7 +29,6 @@ export default function SermonDetail() {
   // for a previous sermon can never be shown under the current URL.
   const [sermonState, setSermonState] = useState({ id: null, sermon: null, error: null });
   const [relatedState, setRelatedState] = useState({ sermonId: null, sermons: [] });
-  const [copied, setCopied] = useState(false);
 
   const loading = sermonState.id !== id;
   const sermon = loading ? null : sermonState.sermon;
@@ -97,13 +96,6 @@ export default function SermonDetail() {
     : null);
   const date = formatDate(sermon.date_preached);
 
-  function share() {
-    navigator.clipboard.writeText(window.location.href).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    });
-  }
-
   return (
     <VStack as="article" className="bg-page">
       <PageCover>
@@ -138,12 +130,7 @@ export default function SermonDetail() {
                   onClick={() => { void logSermonView(sermon.id, 'cta_click'); }}
                 />
               )}
-              <Button
-                size="lg"
-                label={copied ? 'Link copied' : 'Share'}
-                icon={copied ? <Check size={18} aria-hidden="true" /> : <Share2 size={18} aria-hidden="true" />}
-                onClick={share}
-              />
+              <ShareButton />
             </HStack>
           </VStack>
           <SermonPlayer sermon={sermon} embedUrl={embedUrl} />

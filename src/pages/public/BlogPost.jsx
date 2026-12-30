@@ -1,15 +1,23 @@
 import { useEffect, useState } from 'react';
-import { useParams, Link, useLocation } from 'react-router-dom';
-import { ChevronRight, Calendar, Clock, ExternalLink, Share2, Check } from 'lucide-react';
+import { useParams, useLocation } from 'react-router-dom';
+import { BreadcrumbItem, Breadcrumbs } from '@astryxdesign/core/Breadcrumbs';
+import { Button } from '@astryxdesign/core/Button';
+import { Grid } from '@astryxdesign/core/Grid';
+import { Heading } from '@astryxdesign/core/Heading';
+import { HStack } from '@astryxdesign/core/HStack';
+import { Link } from '@astryxdesign/core/Link';
+import { Skeleton } from '@astryxdesign/core/Skeleton';
+import { Text } from '@astryxdesign/core/Text';
+import { VStack } from '@astryxdesign/core/VStack';
 import { getPostBySlug, getRelatedPosts } from '../../lib/queries';
 import { renderMarkdown, estimateReadTime } from '../../lib/markdown';
-import PostCard from '../../components/public/PostCard';
+import { formatDate } from '../../lib/formatDate';
+import PageBody from '../../components/public/PageBody';
+import PageCover from '../../components/public/PageCover';
+import PageMessage from '../../components/public/PageMessage';
+import PostRows from '../../components/public/PostRows';
+import ShareButton from '../../components/public/ShareButton';
 import { useMeta } from '../../hooks/useMeta';
-
-function formatDate(d) {
-  if (!d) return null;
-  return new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
-}
 
 // Defence in depth for rows saved before the server derived embed URLs itself.
 function isTrustedEmbedUrl(value) {
@@ -25,19 +33,22 @@ function isTrustedEmbedUrl(value) {
 }
 
 const PROSE_CLASSES = [
-  '[&_h1]:text-2xl [&_h1]:font-bold [&_h1]:mt-8 [&_h1]:mb-4 [&_h1]:leading-snug',
-  '[&_h2]:text-xl [&_h2]:font-bold [&_h2]:mt-8 [&_h2]:mb-3 [&_h2]:leading-snug',
-  '[&_h3]:text-lg [&_h3]:font-bold [&_h3]:mt-6 [&_h3]:mb-2',
-  '[&_h1]:font-serif [&_h2]:font-serif [&_h3]:font-serif',
-  '[&_p]:mb-4 [&_p]:leading-relaxed',
-  '[&_ul]:list-disc [&_ul]:pl-5 [&_ul]:mb-4 [&_ul]:space-y-1',
-  '[&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:mb-4 [&_ol]:space-y-1',
-  '[&_a]:underline [&_a]:underline-offset-2',
+  'max-w-[65ch] text-lg leading-relaxed text-ink [overflow-wrap:anywhere]',
+  '[&_:is(h1,h2,h3)]:font-display [&_:is(h1,h2,h3)]:font-medium [&_:is(h1,h2,h3)]:text-ink',
+  '[&_h1]:mb-4 [&_h1]:mt-12 [&_h1]:text-[2.25rem] [&_h1]:leading-tight',
+  '[&_h2]:mb-3 [&_h2]:mt-12 [&_h2]:text-entry',
+  '[&_h3]:mb-2 [&_h3]:mt-8 [&_h3]:text-title',
+  '[&>:first-child]:mt-0',
+  '[&_p]:mb-5 [&_p]:text-lg [&_p]:leading-relaxed',
+  '[&_ul]:mb-5 [&_ul]:list-disc [&_ul]:space-y-2 [&_ul]:pl-6',
+  '[&_ol]:mb-5 [&_ol]:list-decimal [&_ol]:space-y-2 [&_ol]:pl-6',
+  '[&_a]:text-highlight [&_a]:underline [&_a]:underline-offset-4',
   '[&_strong]:font-semibold',
-  '[&_blockquote]:pl-4 [&_blockquote]:italic [&_blockquote]:mb-4',
-  '[&_code]:font-mono [&_code]:text-xs [&_code]:px-1 [&_code]:py-0.5 [&_code]:rounded',
-  '[&_img]:rounded-[14px] [&_img]:my-4',
-  '[&_hr]:my-8',
+  '[&_blockquote]:my-10 [&_blockquote_p]:font-display [&_blockquote_p]:text-entry',
+  '[&_code]:rounded-sm [&_code]:bg-page-muted [&_code]:px-1 [&_code]:font-mono [&_code]:text-base',
+  '[&_pre]:mb-5 [&_pre]:overflow-x-auto [&_pre]:bg-page-muted [&_pre]:p-4',
+  '[&_img]:my-8 [&_img]:h-auto [&_img]:max-w-full',
+  '[&_hr]:my-10 [&_hr]:border-line',
 ].join(' ');
 
 export default function BlogPost() {
@@ -47,7 +58,6 @@ export default function BlogPost() {
   // for a previous slug can never be shown under the current URL.
   const [postState, setPostState] = useState({ slug: null, post: null, error: null });
   const [relatedState, setRelatedState] = useState({ postId: null, posts: [] });
-  const [copied, setCopied] = useState(false);
 
   const loading = postState.slug !== slug;
   const post = loading ? null : postState.post;
@@ -95,196 +105,119 @@ export default function BlogPost() {
 
   if (loading) {
     return (
-      <div className="max-w-3xl mx-auto px-4 sm:px-16 py-12 space-y-4">
-        <div className="h-8 w-64 bg-surface rounded-lg animate-pulse" />
-        <div className="h-48 bg-surface rounded-[14px] animate-pulse" />
-      </div>
+      <PageCover>
+        <VStack className="gap-6" aria-busy="true" aria-label="Loading post">
+          <Skeleton width="60%" height={56} radius={1} />
+          <Skeleton width={200} height={24} radius={1} index={1} />
+        </VStack>
+      </PageCover>
     );
   }
 
   if (error || !post) {
-    return (
-      <div className="max-w-3xl mx-auto px-4 sm:px-16 py-16 text-center">
-        <p className="font-ui mb-4" style={{ color: '#8A6A4A' }}>Post not found.</p>
-        <Link to="/blog" className="text-accent text-sm font-ui hover:text-primary">← Back to Blog</Link>
-      </div>
-    );
+    return <PageMessage title="Post not found" links={[{ href: '/blog', label: 'Back to the blog' }]} />;
   }
 
   const isClip = post.content_type === 'clip';
   const pillar = post.pillars;
+  const date = formatDate(post.published_at);
+  const pillarBlogUrl = pillar ? `/blog?pillar=${encodeURIComponent(pillar.slug)}` : null;
+  const hasPlayer = isClip && isTrustedEmbedUrl(post.embed_url);
+  const hasVisual = hasPlayer || Boolean(post.cover_image_url);
 
   return (
-    <div className="min-h-screen bg-background">
-      <div className="max-w-3xl mx-auto px-4 sm:px-16 py-10">
-        <nav className="flex items-center gap-1 text-sm font-ui mb-8 flex-wrap" style={{ color: '#9A7A5A' }}>
-          <Link to="/blog" className="hover:text-primary transition-colors">Blog</Link>
-          {pillar && (
-            <>
-              <ChevronRight size={13} className="flex-shrink-0" />
-              <Link to={`/blog?pillar=${encodeURIComponent(pillar.slug)}`} className="hover:text-primary transition-colors">
-                {pillar.name}
-              </Link>
-            </>
-          )}
-          <ChevronRight size={13} className="flex-shrink-0" />
-          <span className="line-clamp-1" style={{ color: '#1A0E06' }}>{post.title}</span>
-        </nav>
+    <VStack as="article" className="bg-page">
+      <PageCover>
+        <Breadcrumbs>
+          <BreadcrumbItem href="/blog">Blog</BreadcrumbItem>
+          {pillar && <BreadcrumbItem href={pillarBlogUrl}>{pillar.name}</BreadcrumbItem>}
+        </Breadcrumbs>
 
-        <div
-          className="overflow-hidden"
-          style={{
-            backgroundColor: '#FBF4E8',
-            border: '1px solid rgba(180, 130, 70, 0.14)',
-            borderRadius: 14,
-            boxShadow: '0 2px 12px rgba(58, 24, 6, 0.06)',
-          }}
-        >
-          {post.cover_image_url && (
-            <img
-              src={post.cover_image_url}
-              alt={post.title}
-              className="w-full h-56 object-cover"
-            />
-          )}
-
-          <div className="p-8">
-            <div className="flex items-center gap-3 mb-4 text-xs font-ui" style={{ color: '#9A7A5A' }}>
-              {isClip ? (
-                <span
-                  className="inline-block px-3 py-1 rounded-full uppercase tracking-wide font-medium"
-                  style={{ backgroundColor: 'rgba(193,123,63,0.14)', color: '#C17B3F' }}
-                >
-                  {post.platform}
-                </span>
-              ) : (
-                <>
-                  {post.published_at && (
-                    <span className="inline-flex items-center gap-1.5">
-                      <Calendar size={13} />
-                      {formatDate(post.published_at)}
-                    </span>
-                  )}
-                  <span className="inline-flex items-center gap-1.5">
-                    <Clock size={13} />
-                    {post.read_time_minutes ?? estimateReadTime(post.body)} min read
-                  </span>
-                </>
-              )}
-            </div>
-
-            <h1
-              className="text-2xl md:text-3xl font-bold mb-5 leading-snug"
-              style={{ color: '#1A0E06', fontFamily: 'Georgia, serif' }}
+        <Grid className={`items-center gap-10 lg:gap-16 ${hasVisual ? 'lg:grid-cols-2' : ''}`}>
+          <VStack className="gap-8">
+            <Heading
+              level={1}
+              textWrap="balance"
+              className="max-w-[24ch] font-display text-section [overflow-wrap:anywhere]"
             >
               {post.title}
-            </h1>
-
-            {post.tags?.length > 0 && (
-              <div className="flex flex-wrap gap-2 mb-6">
-                {post.tags.map((tag) => (
-                  <span
-                    key={tag}
-                    className="text-xs font-ui font-medium px-3 py-1 rounded-full"
-                    style={{ border: '1px solid rgba(180,130,70,0.2)', color: '#9A7A5A' }}
-                  >
-                    {tag}
-                  </span>
-                ))}
-              </div>
+            </Heading>
+            {isClip && post.excerpt && (
+              <Text display="block" color="secondary" className="max-w-[45ch] text-xl leading-normal">
+                {post.excerpt}
+              </Text>
             )}
-
-            {isClip ? (
-              <>
-                {post.excerpt && (
-                  <p className="text-sm font-ui leading-relaxed mb-6" style={{ color: '#8A6A4A' }}>
-                    {post.excerpt}
-                  </p>
-                )}
-
-                {post.external_url && (
-                  <div className="mb-6">
-                    <a
-                      href={post.external_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 px-6 py-3 text-white font-ui font-medium rounded-full hover:bg-accent transition-colors"
-                      style={{ backgroundColor: '#2A1004' }}
-                    >
-                      <span>Watch original</span>
-                      <ExternalLink size={14} />
-                    </a>
-                  </div>
-                )}
-
-                {isTrustedEmbedUrl(post.embed_url) && (
-                  <div className="rounded-[14px] overflow-hidden" style={{ position: 'relative', paddingBottom: '56.25%', height: 0 }}>
-                    <iframe
-                      src={post.embed_url}
-                      style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }}
-                      frameBorder="0"
-                      allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-                      loading="lazy"
-                      title={post.title}
-                      allowFullScreen
-                    />
-                  </div>
-                )}
-              </>
-            ) : (
-              post.body && (
-                <div
-                  className={PROSE_CLASSES}
-                  style={{ color: '#8A6A4A' }}
-                  dangerouslySetInnerHTML={{ __html: renderMarkdown(post.body) }}
+            <VStack gap={1}>
+              {date && <Text color="secondary">{date}</Text>}
+              {!isClip && (
+                <Text color="secondary">
+                  {post.read_time_minutes ?? estimateReadTime(post.body)} min read
+                </Text>
+              )}
+              {post.tags?.length > 0 && <Text color="secondary">{post.tags.join(', ')}</Text>}
+            </VStack>
+            <HStack wrap="wrap" gap={3}>
+              {isClip && post.external_url && (
+                <Button
+                  variant="primary"
+                  size="lg"
+                  label={post.platform === 'instagram' ? 'Watch on Instagram' : 'Watch on YouTube'}
+                  href={post.external_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
                 />
-              )
-            )}
+              )}
+              <ShareButton />
+            </HStack>
+          </VStack>
+          {hasPlayer ? (
+            <iframe
+              src={post.embed_url}
+              title={post.title}
+              // Instagram embeds are portrait, with the caption under the video.
+              className={
+                post.platform === 'instagram'
+                  ? 'h-[42rem] w-full max-w-md border-0 bg-cover lg:ml-auto'
+                  : 'aspect-video w-full border-0 bg-cover'
+              }
+              allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+              loading="lazy"
+              allowFullScreen
+            />
+          ) : (
+            post.cover_image_url && (
+              <img
+                src={post.cover_image_url}
+                alt=""
+                width="960"
+                height="640"
+                className="aspect-[3/2] w-full object-cover"
+              />
+            )
+          )}
+        </Grid>
+      </PageCover>
 
-            <div className="flex flex-wrap items-center gap-3 mt-8 pt-6" style={{ borderTop: '1px solid rgba(180,130,70,0.14)' }}>
-              <button
-                onClick={() => {
-                  navigator.clipboard.writeText(window.location.href).then(() => {
-                    setCopied(true);
-                    setTimeout(() => setCopied(false), 2000);
-                  });
-                }}
-                className="inline-flex items-center gap-2 px-4 py-3 text-sm font-ui font-medium rounded-full hover:text-primary transition-colors"
-                style={{ border: '1px solid rgba(180,130,70,0.14)', color: '#9A7A5A' }}
-              >
-                {copied ? <Check size={14} /> : <Share2 size={14} />}
-                {copied ? 'Link copied!' : 'Share'}
-              </button>
-            </div>
-          </div>
-        </div>
+      {!isClip && post.body && (
+        <PageBody>
+          <VStack
+            className={`block lg:mx-auto ${PROSE_CLASSES}`}
+            dangerouslySetInnerHTML={{ __html: renderMarkdown(post.body) }}
+          />
+        </PageBody>
+      )}
 
-        {(relatedLoading || related.length > 0) && pillar && (
-          <section className="mt-12">
-            <div className="flex items-center justify-between mb-6">
-              <h2
-                className="text-xl font-bold"
-                style={{ color: '#2A1004', fontFamily: 'Georgia, serif' }}
-              >
-                More in {pillar.name}
-              </h2>
-              <Link
-                to={`/blog?pillar=${encodeURIComponent(pillar.slug)}`}
-                className="text-sm font-ui text-accent hover:text-primary transition-colors"
-              >
-                View all
-              </Link>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-              {relatedLoading
-                ? Array.from({ length: 3 }).map((_, i) => (
-                    <div key={i} className="bg-surface rounded-[14px] h-72 animate-pulse" />
-                  ))
-                : related.map((p) => <PostCard key={p.id} post={p} />)}
-            </div>
-          </section>
-        )}
-      </div>
-    </div>
+      {(relatedLoading || related.length > 0) && pillar && (
+        <VStack className="bg-page-muted">
+          <PageBody>
+            <HStack wrap="wrap" align="end" justify="between" className="gap-x-8 gap-y-2">
+              <Heading level={2} className="font-display text-section">More in {pillar.name}</Heading>
+              <Link href={pillarBlogUrl} hasUnderline>View all</Link>
+            </HStack>
+            <PostRows posts={related} loading={relatedLoading} count={3} headingLevel={3} />
+          </PageBody>
+        </VStack>
+      )}
+    </VStack>
   );
 }
