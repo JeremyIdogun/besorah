@@ -9,7 +9,7 @@ const LINKS = [
   // The wordmark already links home, so phones drop this one.
   { href: '/', label: 'Home', className: 'hidden sm:inline-flex' },
   { href: '/search', label: 'Search' },
-  { href: '/blog', label: 'Blog' },
+  // Hidden until there are published posts: { href: '/blog', label: 'Blog' },
   { href: '/about', label: 'About' },
 ];
 

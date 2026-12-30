@@ -7,7 +7,7 @@ import CoverRegion from './CoverRegion';
 const LINKS = [
   { href: '/', label: 'Home' },
   { href: '/search', label: 'Search' },
-  { href: '/blog', label: 'Blog' },
+  // Hidden until there are published posts: { href: '/blog', label: 'Blog' },
   { href: '/about', label: 'About' },
 ];
 
